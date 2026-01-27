@@ -14,4 +14,17 @@
     <string name="day_thu">Thu</string>
     <string name="day_fri">Fri</string>
     <string name="day_sat">Sat</string>
+
+    <!-- Sleep Mode -->
+    <string name="sleep_mode_title">Sleep Mode</string>
+    <string name="sleep_tracking_status">Tracking Sleep...</string>
+    <string name="start_tracking_button">Start Tracking</string>
+    <string name="stop_tracking_button">Stop Tracking</string>
+    <string name="back_button">Back</string>
+    <string name="noise_level_label">Current Noise (dB)</string>
+
+    <!-- Notification -->
+    <string name="notification_channel_name">Sleep Tracking Notification</string>
+    <string name="notification_channel_description">Shows notification when sleep tracking is active.</string>
+    <string name="notification_content_text">Tracking sleep...</string>
 </resources>

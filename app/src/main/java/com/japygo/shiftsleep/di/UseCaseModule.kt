@@ -47,4 +47,16 @@ object UseCaseModule {
     fun provideCalculateSleepTimeUseCase(): CalculateSleepTimeUseCase {
         return CalculateSleepTimeUseCase()
     }
+
+    @Provides
+    @ViewModelScoped
+    fun provideToggleSleepTrackingUseCase(controller: com.japygo.shiftsleep.domain.controller.SleepTrackingController): com.japygo.shiftsleep.domain.usecase.sleep.ToggleSleepTrackingUseCase {
+        return com.japygo.shiftsleep.domain.usecase.sleep.ToggleSleepTrackingUseCase(controller)
+    }
+
+    @Provides
+    @ViewModelScoped
+    fun provideObserveTrackingStateUseCase(controller: com.japygo.shiftsleep.domain.controller.SleepTrackingController): com.japygo.shiftsleep.domain.usecase.sleep.ObserveTrackingStateUseCase {
+        return com.japygo.shiftsleep.domain.usecase.sleep.ObserveTrackingStateUseCase(controller)
+    }
 }

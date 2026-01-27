@@ -32,7 +32,8 @@ import java.util.Locale
 
 @Composable
 fun ScheduleScreen(
-    viewModel: ScheduleViewModel = hiltViewModel()
+    viewModel: ScheduleViewModel = hiltViewModel(),
+    onNavigateToSleep: () -> Unit
 ) {
     val selectedDate by viewModel.selectedDate.collectAsState()
     val workTypes by viewModel.workTypes.collectAsState()
@@ -42,7 +43,6 @@ fun ScheduleScreen(
     fun getWorkTypeForDate(date: LocalDate): String? {
         val dateStr = date.format(DateTimeFormatter.ISO_LOCAL_DATE)
         return schedules.find { it.date == dateStr }?.let { schedule ->
-            // Find icon from workTypes if possible, or just use name
             workTypes.find { it.id == schedule.workTypeId }?.icon
         }
     }
@@ -53,58 +53,67 @@ fun ScheduleScreen(
          return if (colorInt != null) Color(colorInt) else Color.Transparent
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-            .statusBarsPadding()
-    ) {
-        Text(
-            text = stringResource(R.string.schedule_screen_title),
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 24.dp)
-        )
-
-        // Simple Calendar View
-        CalendarView(
-            selectedDate = selectedDate,
-            onDateSelected = { viewModel.onDateSelected(it) },
-            getWorkIcon = ::getWorkTypeForDate,
-            getWorkColor = ::getWorkColorForDate
-        )
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        // Date Display
-        // Localizing date format is tricky with just one string resource.
-        // Better to use a standard formatter that respects locale, or manual assembly.
-        // For now, let's stick to a clean format: "Jan 27 (Mon)" or "1월 27일 (월)"
-        val dateText = selectedDate.format(DateTimeFormatter.ofPattern("M/d (E)", Locale.getDefault()))
-        
-        Text(
-            text = dateText,
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
-
-        Text(
-            text = stringResource(R.string.select_work_type_title),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-            modifier = Modifier.padding(bottom = 12.dp)
-        )
-
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+    Scaffold(
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = onNavigateToSleep,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            ) {
+                Text(stringResource(R.string.sleep_mode_title)) // Reuse "Sleep Mode" string
+            }
+        }
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .padding(16.dp)
         ) {
-            items(workTypes) { workType ->
-                WorkTypeItem(
-                    workType = workType,
-                    onClick = { viewModel.onWorkTypeSelected(workType) }
-                )
+            Text(
+                text = stringResource(R.string.schedule_screen_title),
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(bottom = 24.dp)
+            )
+
+            // Simple Calendar View
+            CalendarView(
+                selectedDate = selectedDate,
+                onDateSelected = { viewModel.onDateSelected(it) },
+                getWorkIcon = ::getWorkTypeForDate,
+                getWorkColor = ::getWorkColorForDate
+            )
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            // Date Display
+            val dateText = selectedDate.format(DateTimeFormatter.ofPattern("M/d (E)", Locale.getDefault()))
+            
+            Text(
+                text = dateText,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(bottom = 16.dp)
+            )
+
+            Text(
+                text = stringResource(R.string.select_work_type_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(workTypes) { workType ->
+                    WorkTypeItem(
+                        workType = workType,
+                        onClick = { viewModel.onWorkTypeSelected(workType) }
+                    )
+                }
             }
         }
     }

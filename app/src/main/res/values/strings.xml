@@ -14,4 +14,17 @@
     <string name="day_thu">목</string>
     <string name="day_fri">금</string>
     <string name="day_sat">토</string>
+    
+    <!-- Sleep Mode -->
+    <string name="sleep_mode_title">수면 모드</string>
+    <string name="sleep_tracking_status">수면 측정 중...</string>
+    <string name="start_tracking_button">측정 시작</string>
+    <string name="stop_tracking_button">측정 종료</string>
+    <string name="back_button">뒤로가기</string>
+    <string name="noise_level_label">현재 소음 (dB)</string>
+    
+    <!-- Notification -->
+    <string name="notification_channel_name">수면 측정 알림</string>
+    <string name="notification_channel_description">수면 측정 중일 때 알림을 표시합니다.</string>
+    <string name="notification_content_text">수면 측정 중입니다...</string>
 </resources>

@@ -28,7 +28,18 @@ class MainActivity : ComponentActivity() {
                     val navController = rememberNavController()
                     NavHost(navController = navController, startDestination = "schedule") {
                         composable("schedule") {
-                            com.japygo.shiftsleep.ui.feature.schedule.ScheduleScreen()
+                            com.japygo.shiftsleep.ui.feature.schedule.ScheduleScreen(
+                                onNavigateToSleep = {
+                                    navController.navigate("sleep_mode")
+                                }
+                            )
+                        }
+                        composable("sleep_mode") {
+                            com.japygo.shiftsleep.ui.feature.sleep.SleepModeScreen(
+                                onNavigateBack = {
+                                    navController.popBackStack()
+                                }
+                            )
                         }
                     }
                 }
