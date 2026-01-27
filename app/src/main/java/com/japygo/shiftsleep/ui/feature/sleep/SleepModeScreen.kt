@@ -28,7 +28,8 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun SleepModeScreen(
     viewModel: SleepViewModel = hiltViewModel(),
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onNavigateToAnalysis: () -> Unit
 ) {
     val isTracking by viewModel.isTracking.collectAsState()
     val currentDecibel by viewModel.currentDecibel.collectAsState()
@@ -113,6 +114,7 @@ fun SleepModeScreen(
             onClick = {
                 if (isTracking) {
                     viewModel.toggleTracking(false)
+                    onNavigateToAnalysis()
                 } else {
                     launcher.launch(permissionsToRequest.toTypedArray())
                 }

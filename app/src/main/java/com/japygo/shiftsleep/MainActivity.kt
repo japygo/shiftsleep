@@ -38,6 +38,19 @@ class MainActivity : ComponentActivity() {
                             com.japygo.shiftsleep.ui.feature.sleep.SleepModeScreen(
                                 onNavigateBack = {
                                     navController.popBackStack()
+                                },
+                                onNavigateToAnalysis = {
+                                    // Pop sleep mode and go to analysis so back button goes to home
+                                    navController.navigate("sleep_analysis") {
+                                        popUpTo("schedule") { saveState = false }
+                                    }
+                                }
+                            )
+                        }
+                        composable("sleep_analysis") {
+                            com.japygo.shiftsleep.ui.feature.analysis.SleepAnalysisScreen(
+                                onNavigateBack = {
+                                    navController.popBackStack("schedule", inclusive = false)
                                 }
                             )
                         }
