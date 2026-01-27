@@ -26,7 +26,17 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background,
                 ) {
                     val navController = rememberNavController()
-                    NavHost(navController = navController, startDestination = "schedule") {
+                    NavHost(navController = navController, startDestination = "home") {
+                        composable("home") {
+                            com.japygo.shiftsleep.ui.feature.home.HomeScreen(
+                                onNavigateToSleep = {
+                                    navController.navigate("sleep_mode")
+                                },
+                                onNavigateToSchedule = {
+                                    navController.navigate("schedule")
+                                }
+                            )
+                        }
                         composable("schedule") {
                             com.japygo.shiftsleep.ui.feature.schedule.ScheduleScreen(
                                 onNavigateToSleep = {
@@ -42,7 +52,7 @@ class MainActivity : ComponentActivity() {
                                 onNavigateToAnalysis = {
                                     // Pop sleep mode and go to analysis so back button goes to home
                                     navController.navigate("sleep_analysis") {
-                                        popUpTo("schedule") { saveState = false }
+                                        popUpTo("home") { saveState = false }
                                     }
                                 }
                             )
@@ -50,7 +60,7 @@ class MainActivity : ComponentActivity() {
                         composable("sleep_analysis") {
                             com.japygo.shiftsleep.ui.feature.analysis.SleepAnalysisScreen(
                                 onNavigateBack = {
-                                    navController.popBackStack("schedule", inclusive = false)
+                                    navController.popBackStack("home", inclusive = false)
                                 }
                             )
                         }
