@@ -14,6 +14,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.japygo.shiftsleep.MainActivity
 import com.japygo.shiftsleep.R
+import com.japygo.shiftsleep.data.classifier.SleepClassifier
 import com.japygo.shiftsleep.data.sensor.AccelerometerManager
 import com.japygo.shiftsleep.data.sensor.AudioCaptureManager
 import dagger.hilt.android.AndroidEntryPoint
@@ -36,6 +37,9 @@ class SleepTrackingService : Service() {
 
     @Inject
     lateinit var audioCaptureManager: AudioCaptureManager
+    
+    @Inject
+    lateinit var sleepClassifier: SleepClassifier // New injection
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -79,8 +83,7 @@ class SleepTrackingService : Service() {
         
         serviceScope.launch {
             accelerometerManager.movementFlow.collect { magnitude ->
-                // TODO: Store movement event or aggregate
-                // For now just Log or no-op
+                // TODO: Store movement event
                 println("Movement detected: $magnitude")
             }
         }
@@ -91,7 +94,13 @@ class SleepTrackingService : Service() {
                 val db = calculateDb(buffer)
                 _currentDecibel.value = db
                 
-                // TODO: YAMNet inference here later
+                // Classify audio events
+                serviceScope.launch {
+                    val result = sleepClassifier.classify(buffer)
+                    if (result != "Analyzing..." && result != "No Model") {
+                        println("Audio Classification: $result") // Log for now
+                    }
+                }
             }
         }
     }
