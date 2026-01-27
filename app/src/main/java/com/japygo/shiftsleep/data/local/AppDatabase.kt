@@ -4,14 +4,20 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.japygo.shiftsleep.data.local.dao.ScheduleDao
-import com.japygo.shiftsleep.data.local.dao.SleepSessionDao
+import com.japygo.shiftsleep.data.local.dao.SleepDao
 import com.japygo.shiftsleep.data.local.dao.WorkTypeDao
 import com.japygo.shiftsleep.data.local.entity.ScheduleEntity
+import com.japygo.shiftsleep.data.local.entity.SleepLogEntity
 import com.japygo.shiftsleep.data.local.entity.SleepSessionEntity
 import com.japygo.shiftsleep.data.local.entity.WorkTypeEntity
 
 @Database(
-    entities = [WorkTypeEntity::class, ScheduleEntity::class, SleepSessionEntity::class],
+    entities = [
+        WorkTypeEntity::class, 
+        ScheduleEntity::class, 
+        SleepSessionEntity::class,
+        SleepLogEntity::class
+    ],
     version = 1,
     exportSchema = false
 )
@@ -19,5 +25,5 @@ import com.japygo.shiftsleep.data.local.entity.WorkTypeEntity
 abstract class AppDatabase : RoomDatabase() {
     abstract fun workTypeDao(): WorkTypeDao
     abstract fun scheduleDao(): ScheduleDao
-    abstract fun sleepSessionDao(): SleepSessionDao
+    abstract fun sleepDao(): SleepDao
 }

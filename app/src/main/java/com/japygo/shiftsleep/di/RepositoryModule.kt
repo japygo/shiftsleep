@@ -17,4 +17,10 @@ abstract class RepositoryModule {
     abstract fun bindScheduleRepository(
         scheduleRepositoryImpl: ScheduleRepositoryImpl
     ): ScheduleRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSleepRepository(
+        sleepRepositoryImpl: com.japygo.shiftsleep.data.repository.SleepRepositoryImpl
+    ): com.japygo.shiftsleep.domain.repository.SleepRepository
 }

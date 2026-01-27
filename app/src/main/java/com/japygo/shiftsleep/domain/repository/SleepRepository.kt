@@ -1,0 +1,16 @@
+package com.japygo.shiftsleep.domain.repository
+
+import com.japygo.shiftsleep.data.local.entity.SleepLogEntity
+import com.japygo.shiftsleep.data.local.entity.SleepSessionEntity
+import kotlinx.coroutines.flow.Flow
+import java.time.LocalDateTime
+
+interface SleepRepository {
+    fun getAllSessions(): Flow<List<SleepSessionEntity>>
+    suspend fun getSessionById(id: Long): SleepSessionEntity?
+    suspend fun saveSession(
+        startTime: LocalDateTime, 
+        endTime: LocalDateTime, 
+        logs: List<SleepLogEntity>
+    ): Long
+}

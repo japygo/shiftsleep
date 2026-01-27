@@ -18,6 +18,8 @@ import com.japygo.shiftsleep.data.classifier.SleepClassifier
 import com.japygo.shiftsleep.data.sensor.AccelerometerManager
 import com.japygo.shiftsleep.data.sensor.AudioCaptureManager
 import dagger.hilt.android.AndroidEntryPoint
+import java.time.LocalDateTime
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,9 +27,9 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import javax.inject.Inject
-import kotlin.math.log10
 import kotlin.math.sqrt
+import kotlin.math.log10
+
 
 @AndroidEntryPoint
 class SleepTrackingService : Service() {
@@ -39,9 +41,16 @@ class SleepTrackingService : Service() {
     lateinit var audioCaptureManager: AudioCaptureManager
     
     @Inject
-    lateinit var sleepClassifier: SleepClassifier // New injection
+    lateinit var sleepClassifier: SleepClassifier
+
+    @Inject
+    lateinit var sleepRepository: com.japygo.shiftsleep.domain.repository.SleepRepository
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    // Session Data
+    private var sessionStartTime: LocalDateTime? = null
+    private val sleepLogs = mutableListOf<com.japygo.shiftsleep.data.local.entity.SleepLogEntity>()
 
     companion object {
         const val CHANNEL_ID = "sleep_tracking_channel"
@@ -49,11 +58,9 @@ class SleepTrackingService : Service() {
         const val ACTION_START = "ACTION_START"
         const val ACTION_STOP = "ACTION_STOP"
 
-        // Simple state storage for MVP (Better in a specific Repository)
         private val _isTracking = MutableStateFlow(false)
         val isTracking = _isTracking.asStateFlow()
         
-        // Debugging / Realtime UI
         private val _currentDecibel = MutableStateFlow(0f)
         val currentDecibel = _currentDecibel.asStateFlow()
     }
@@ -78,27 +85,48 @@ class SleepTrackingService : Service() {
         
         startForegroundService()
         _isTracking.value = true
+        sessionStartTime = LocalDateTime.now()
+        sleepLogs.clear()
         
         accelerometerManager.start()
         
         serviceScope.launch {
             accelerometerManager.movementFlow.collect { magnitude ->
-                // TODO: Store movement event
-                println("Movement detected: $magnitude")
+                if (magnitude > 1.2f) { 
+                    sleepLogs.add(
+                        com.japygo.shiftsleep.data.local.entity.SleepLogEntity(
+                            sessionId = 0, // Set on insert
+                            timestamp = LocalDateTime.now(),
+                            type = com.japygo.shiftsleep.data.local.entity.LogType.MOVEMENT,
+                            value = magnitude
+                        )
+                    )
+                }
             }
         }
         
         serviceScope.launch {
             audioCaptureManager.startListening { buffer ->
-                // Calculate rough dB for UI visualization
                 val db = calculateDb(buffer)
                 _currentDecibel.value = db
                 
-                // Classify audio events
                 serviceScope.launch {
                     val result = sleepClassifier.classify(buffer)
-                    if (result != "Analyzing..." && result != "No Model") {
-                        println("Audio Classification: $result") // Log for now
+                    // Log significant events
+                    if (result != "Analyzing..." && result != "No Model" && result != "Silence") {
+                        // For MVP, if it isn't generic silence/background, log it.
+                        // Ideally strictly "Snoring", "Coughing" etc.
+                        if (db > 40 || result == "Snoring") {
+                             sleepLogs.add(
+                                com.japygo.shiftsleep.data.local.entity.SleepLogEntity(
+                                    sessionId = 0,
+                                    timestamp = LocalDateTime.now(),
+                                    type = com.japygo.shiftsleep.data.local.entity.LogType.AUDIO,
+                                    value = db,
+                                    label = result
+                                )
+                            )
+                        }
                     }
                 }
             }
@@ -106,11 +134,21 @@ class SleepTrackingService : Service() {
     }
 
     private fun stopTracking() {
-        _isTracking.value = false
+        if (!_isTracking.value) return
+
         accelerometerManager.stop()
         audioCaptureManager.stopListening()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
+        _isTracking.value = false
+        
+        val endTime = LocalDateTime.now()
+        val startTime = sessionStartTime ?: endTime.minusHours(8)
+        
+        serviceScope.launch {
+            val logsToSave = sleepLogs.toList()
+            sleepRepository.saveSession(startTime, endTime, logsToSave)
+        }
     }
 
     private fun startForegroundService() {
@@ -124,13 +162,12 @@ class SleepTrackingService : Service() {
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(getString(R.string.notification_content_text))
-            .setSmallIcon(R.mipmap.ic_launcher) // Replace with proper icon later
+            .setSmallIcon(R.mipmap.ic_launcher)
             .setContentIntent(pendingIntent)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
             .build()
             
-        // ServiceCompat for Android 14+ type declaration
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ServiceCompat.startForeground(
                 this,
@@ -163,22 +200,18 @@ class SleepTrackingService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
-        stopTracking() // Ensure cleanup
+        // stopTracking()
         serviceScope.cancel()
     }
     
-    // Simple RMS to dB calculation
     private fun calculateDb(buffer: ShortArray): Float {
         var sum = 0.0
         for (i in buffer.indices) {
-            sum += buffer[i].toDouble() * buffer[i] // Cast to double to avoid overflow
+            sum += buffer[i].toDouble() * buffer[i]
         }
         if (buffer.isNotEmpty()) {
             val rms = sqrt(sum / buffer.size)
             if (rms > 0) {
-                // RMS is roughly 0..32767. 
-                // 20*log10(1) = 0 dB. 20*log10(32767) ~= 90.3 dB.
-                // This is a relative dB scale, not absolute SPL, but good for visualization.
                 return (20 * log10(rms)).toFloat()
             }
         }
