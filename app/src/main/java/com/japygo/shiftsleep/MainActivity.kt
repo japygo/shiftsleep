@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.japygo.shiftsleep.ui.feature.home.HomeScreen
 import com.japygo.shiftsleep.ui.theme.ShiftSleepTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -24,12 +23,12 @@ class MainActivity : ComponentActivity() {
             ShiftSleepTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
+                    color = MaterialTheme.colorScheme.background,
                 ) {
                     val navController = rememberNavController()
-                    NavHost(navController = navController, startDestination = "home") {
-                        composable("home") {
-                            HomeScreen()
+                    NavHost(navController = navController, startDestination = "schedule") {
+                        composable("schedule") {
+                            com.japygo.shiftsleep.ui.feature.schedule.ScheduleScreen()
                         }
                     }
                 }

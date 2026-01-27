@@ -1,0 +1,16 @@
+package com.japygo.shiftsleep.domain.repository
+
+import com.japygo.shiftsleep.data.local.entity.ScheduleEntity
+import com.japygo.shiftsleep.data.local.entity.WorkTypeEntity
+import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
+
+interface ScheduleRepository {
+    fun getAllWorkTypes(): Flow<List<WorkTypeEntity>>
+    suspend fun insertWorkType(workType: WorkTypeEntity)
+    suspend fun deleteWorkType(workType: WorkTypeEntity)
+    
+    fun getSchedulesInRange(startDate: LocalDate, endDate: LocalDate): Flow<List<ScheduleEntity>>
+    suspend fun insertSchedule(schedule: ScheduleEntity)
+    suspend fun deleteSchedule(date: LocalDate)
+}

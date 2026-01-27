@@ -11,6 +11,11 @@ val SurfaceColor = Color(0xFF141926) // Slightly lighter for cards
 val OnPrimaryColor = Color(0xFFFFFFFF)
 val ErrorColor = Color(0xFFCF6679)
 
+val WorkTypeDay = Color(0xFFFFB74D)       // Orange
+val WorkTypeEvening = Color(0xFFBA68C8)   // Purple
+val WorkTypeNight = Color(0xFF4FC3F7)     // Light Blue
+val WorkTypeOff = Color(0xFF81C784)       // Green
+
 // Legacy compatibility if needed or removed
 val Purple80 = Color(0xFFD0BCFF)
 val PurpleGrey80 = Color(0xFFCCC2DC)

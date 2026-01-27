@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">ShiftSleep</string>
+    <string name="schedule_screen_title">Shift Schedule</string>
+    <string name="select_work_type_title">Select Shift Type</string>
+    <string name="work_type_day">Day</string>
+    <string name="work_type_evening">Evening</string>
+    <string name="work_type_night">Night</string>
+    <string name="work_type_off">Off</string>
+    <!-- Day Strings -->
+    <string name="day_sun">Sun</string>
+    <string name="day_mon">Mon</string>
+    <string name="day_tue">Tue</string>
+    <string name="day_wed">Wed</string>
+    <string name="day_thu">Thu</string>
+    <string name="day_fri">Fri</string>
+    <string name="day_sat">Sat</string>
+</resources>

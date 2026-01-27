@@ -1,3 +1,17 @@
 <resources>
     <string name="app_name">ShiftSleep</string>
+    <string name="schedule_screen_title">근무 스케줄</string>
+    <string name="select_work_type_title">근무 유형 선택</string>
+    <string name="work_type_day">주간</string>
+    <string name="work_type_evening">저녁</string>
+    <string name="work_type_night">야간</string>
+    <string name="work_type_off">휴무</string>
+    <!-- Day Strings -->
+    <string name="day_sun">일</string>
+    <string name="day_mon">월</string>
+    <string name="day_tue">화</string>
+    <string name="day_wed">수</string>
+    <string name="day_thu">목</string>
+    <string name="day_fri">금</string>
+    <string name="day_sat">토</string>
 </resources>
