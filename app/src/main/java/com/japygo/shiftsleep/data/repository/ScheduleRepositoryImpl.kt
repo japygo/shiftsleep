@@ -46,4 +46,12 @@ class ScheduleRepositoryImpl @Inject constructor(
     override suspend fun deleteSchedule(date: LocalDate) {
         scheduleDao.deleteSchedule(date.format(dateFormatter))
     }
+
+    override suspend fun getScheduleByDate(date: LocalDate): ScheduleEntity? {
+        return scheduleDao.getScheduleByDate(date.format(dateFormatter))
+    }
+
+    override suspend fun getWorkTypeById(id: Long): WorkTypeEntity? {
+        return workTypeDao.getWorkTypeById(id)
+    }
 }

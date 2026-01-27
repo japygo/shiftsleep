@@ -13,4 +13,6 @@ interface ScheduleRepository {
     fun getSchedulesInRange(startDate: LocalDate, endDate: LocalDate): Flow<List<ScheduleEntity>>
     suspend fun insertSchedule(schedule: ScheduleEntity)
     suspend fun deleteSchedule(date: LocalDate)
+    suspend fun getScheduleByDate(date: LocalDate): ScheduleEntity?
+    suspend fun getWorkTypeById(id: Long): WorkTypeEntity?
 }

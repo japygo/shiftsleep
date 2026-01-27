@@ -3,19 +3,23 @@ package com.japygo.shiftsleep.ui.feature.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.japygo.shiftsleep.data.local.entity.SleepSessionEntity
+import com.japygo.shiftsleep.domain.repository.ScheduleRepository
 import com.japygo.shiftsleep.domain.repository.SleepRepository
 import com.japygo.shiftsleep.domain.usecase.SleepAdvice
 import com.japygo.shiftsleep.domain.usecase.SleepAdviceUseCase
+import com.japygo.shiftsleep.domain.util.SleepTargetCalculator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.LocalDateTime
 import javax.inject.Inject
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val sleepRepository: SleepRepository,
+    private val scheduleRepository: ScheduleRepository,
     private val sleepAdviceUseCase: SleepAdviceUseCase
 ) : ViewModel() {
 
@@ -34,16 +38,36 @@ class HomeViewModel @Inject constructor(
                 
                 // Simple energy calculation mock
                 val energyLevel = lastSession?.let { 
-                    maxOf(0, it.sleepScore - 10) // decay logic placeholder
-                } ?: 50 // Default if no data
+                    maxOf(0, it.sleepScore - 10) 
+                } ?: 50 
+
+                // Calculate Upcoming Sleep
+                val today = LocalDate.now()
+                val upcomingSleep = findUpcomingSleep(today) ?: findUpcomingSleep(today.plusDays(1))
 
                 _uiState.value = HomeUiState.Success(
                     energyLevel = energyLevel,
                     lastSleepSession = lastSession,
-                    sleepAdvice = advice
+                    sleepAdvice = advice,
+                    upcomingSleepTarget = upcomingSleep
                 )
             }
         }
+    }
+
+    private suspend fun findUpcomingSleep(date: LocalDate): ClosedRange<LocalDateTime>? {
+        val schedule = scheduleRepository.getScheduleByDate(date)
+        val workType = schedule?.let { scheduleRepository.getWorkTypeById(it.workTypeId) }
+        
+        val targetWindow = SleepTargetCalculator.calculateTargetSleepWindow(workType, date)
+        
+        // Return if bed time is in future relative to now (with some buffer, e.g. not passed significantly)
+        // If it's 2 AM and target was 23:00 yesterday, logic handles dates?
+        // simple check: if window end is in future
+        if (targetWindow.endInclusive.isAfter(LocalDateTime.now())) {
+            return targetWindow
+        }
+        return null
     }
 }
 
@@ -52,6 +76,7 @@ sealed interface HomeUiState {
     data class Success(
         val energyLevel: Int, // 0-100
         val lastSleepSession: SleepSessionEntity?,
-        val sleepAdvice: SleepAdvice
+        val sleepAdvice: SleepAdvice,
+        val upcomingSleepTarget: ClosedRange<LocalDateTime>? = null
     ) : HomeUiState
 }

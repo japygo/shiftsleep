@@ -17,4 +17,7 @@ interface ScheduleDao {
     
     @Query("DELETE FROM schedules WHERE date = :date")
     suspend fun deleteSchedule(date: String)
+
+    @Query("SELECT * FROM schedules WHERE date = :date")
+    suspend fun getScheduleByDate(date: String): ScheduleEntity?
 }

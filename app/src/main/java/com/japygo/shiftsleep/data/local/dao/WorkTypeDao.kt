@@ -18,4 +18,7 @@ interface WorkTypeDao {
 
     @Delete
     suspend fun deleteWorkType(workType: WorkTypeEntity)
+
+    @Query("SELECT * FROM work_types WHERE id = :id")
+    suspend fun getWorkTypeById(id: Long): WorkTypeEntity?
 }
