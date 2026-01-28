@@ -169,52 +169,59 @@ class SleepTrackingService : Service() {
         }
         
         serviceScope.launch {
-            audioCaptureManager.startListening { buffer ->
-                val db = calculateDb(buffer)
+            // YAMNet typically expects ~0.975s at 16kHz = 15600 samples.
+            val requiredSamples = 15600 
+            val audioBufferAccumulator = ShortArray(requiredSamples)
+            var bufferIndex = 0
+            
+            audioCaptureManager.startListening { chunk ->
+                val db = calculateDb(chunk)
                 _currentDecibel.value = db
                 
-                serviceScope.launch {
-                    val result = sleepClassifier.classify(buffer) // Returns ClassificationResult
-                    
-                    // Logic to accumulate minutes
-                    // We receive buffers every ~1 second (depending on buffer size).
-                    // If we detect snoring in this second, we mark this minute as "Snoring".
-                    // (Simplified logic: consecutive detections > some threshold? Or just any?)
-                    // Let's say if we detect snoring, we assume the user is snoring for this brief period.
-                    
-                    if (result.isSnoring) {
-                        currentMinuteSnoreDetected = true
-                        
-                        // Log event if significant
-                        if (db > 40) { // Threshold for notable snoring
-                             sleepLogs.add(
-                                com.japygo.shiftsleep.data.local.entity.SleepLogEntity(
-                                    sessionId = 0,
-                                    timestamp = LocalDateTime.now(),
-                                    type = com.japygo.shiftsleep.data.local.entity.LogType.AUDIO,
-                                    value = db,
-                                    label = "Snoring: ${result.topLabel}"
-                                )
-                            )
-                        }
-                    } else if (result.isNoise && db > 50) {
-                        accumulatedNoiseEvents++
-                    }
+                // Copy chunk to accumulator
+                val remainingSpace = requiredSamples - bufferIndex
+                val canCopy = minOf(chunk.size, remainingSpace)
+                
+                System.arraycopy(chunk, 0, audioBufferAccumulator, bufferIndex, canCopy)
+                bufferIndex += canCopy
+                
+                if (bufferIndex >= requiredSamples) {
+                     val processingBuffer = audioBufferAccumulator.copyOf()
+                     
+                     // Reset buffer (simple non-overlapping)
+                     bufferIndex = 0
+                     
+                     serviceScope.launch {
+                        val result = sleepClassifier.classify(processingBuffer) 
 
-                    // Simple 1-minute bucket tracking
-                    val now = System.currentTimeMillis()
-                    if (now - minuteTrackerTime > 60000) {
-                        if (currentMinuteSnoreDetected) {
-                            accumulatedSnoringMinutes++
-                            currentMinuteSnoreDetected = false
+                        if (result.isSnoring) {
+                            currentMinuteSnoreDetected = true
+                            
+                            if (db > 40) { 
+                                 sleepLogs.add(
+                                    com.japygo.shiftsleep.data.local.entity.SleepLogEntity(
+                                        sessionId = 0,
+                                        timestamp = LocalDateTime.now(),
+                                        type = com.japygo.shiftsleep.data.local.entity.LogType.AUDIO,
+                                        value = db,
+                                        label = "Snoring: ${result.topLabel}"
+                                    )
+                                )
+                            }
+                        } else if (result.isNoise && db > 50) {
+                            accumulatedNoiseEvents++
                         }
-                        minuteTrackerTime = now
-                        if (currentMinuteSnoreDetected) {
-                            accumulatedSnoringMinutes++
-                            currentMinuteSnoreDetected = false
+
+                        // Simple 1-minute bucket tracking
+                        val now = System.currentTimeMillis()
+                        if (now - minuteTrackerTime > 60000) {
+                            if (currentMinuteSnoreDetected) {
+                                accumulatedSnoringMinutes++
+                                currentMinuteSnoreDetected = false
+                            }
+                            minuteTrackerTime = now
+                            serviceScope.launch { userPreferencesRepository.updateHeartbeat() }
                         }
-                        minuteTrackerTime = now
-                        serviceScope.launch { userPreferencesRepository.updateHeartbeat() }
                     }
                 }
             }
