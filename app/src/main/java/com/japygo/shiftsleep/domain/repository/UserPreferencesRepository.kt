@@ -27,4 +27,11 @@ interface UserPreferencesRepository {
     suspend fun setCaffeineNotiEnabled(enabled: Boolean)
     suspend fun setPhotoNotiEnabled(enabled: Boolean)
     suspend fun setPreferredNapDuration(duration: Int)
+
+    suspend fun setCommuteTimeMinutes(minutes: Int)
+    suspend fun setWindDownMinutes(minutes: Int)
+    suspend fun setSmartAlarmWindow(minutes: Int)
+    suspend fun setAlarmSoundEnabled(enabled: Boolean)
+    suspend fun setAlarmVibrationEnabled(enabled: Boolean)
+    suspend fun setBedtimeNotificationEnabled(enabled: Boolean)
 }

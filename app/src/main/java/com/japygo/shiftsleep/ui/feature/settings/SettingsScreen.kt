@@ -66,9 +66,86 @@ fun SettingsScreen(
                 onCheckedChange = { viewModel.togglePhotoNotification(it) }
             )
 
+            SettingsSwitchItem(
+                label = stringResource(R.string.settings_bedtime_noti),
+                checked = preferences.isBedtimeNotificationEnabled,
+                onCheckedChange = { viewModel.toggleBedtimeNotification(it) }
+            )
+
             Divider(modifier = Modifier.padding(vertical = 8.dp))
 
-            // 2. Nap Section
+            // 2. Schedule Section
+            Text(
+                text = stringResource(R.string.settings_section_schedule),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = stringResource(R.string.settings_commute_time, preferences.commuteTimeMinutes),
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Slider(
+                value = preferences.commuteTimeMinutes.toFloat(),
+                onValueChange = { viewModel.setCommuteTime(it.toInt()) },
+                valueRange = 0f..120f,
+                steps = 11 // 10 min steps roughly
+            )
+
+            Text(
+                text = stringResource(R.string.settings_wind_down),
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(60, 90, 120).forEach { minutes ->
+                    FilterChip(
+                        selected = preferences.windDownMinutes == minutes,
+                        onClick = { viewModel.setWindDownTime(minutes) },
+                        label = { Text(stringResource(R.string.settings_minutes_format, minutes)) }
+                    )
+                }
+            }
+
+            Divider(modifier = Modifier.padding(vertical = 8.dp))
+
+            // 3. Alarm Section
+            Text(
+                text = stringResource(R.string.settings_section_alarm),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = stringResource(R.string.settings_smart_alarm_window),
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(15, 30, 45).forEach { minutes ->
+                    FilterChip(
+                        selected = preferences.smartAlarmWindow == minutes,
+                        onClick = { viewModel.setSmartAlarmWindow(minutes) },
+                        label = { Text(stringResource(R.string.settings_smart_alarm_window_format, minutes)) }
+                    )
+                }
+            }
+
+            SettingsSwitchItem(
+                label = stringResource(R.string.settings_alarm_sound),
+                checked = preferences.isAlarmSoundEnabled,
+                onCheckedChange = { viewModel.toggleAlarmSound(it) }
+            )
+
+            SettingsSwitchItem(
+                label = stringResource(R.string.settings_alarm_vibration),
+                checked = preferences.isAlarmVibrationEnabled,
+                onCheckedChange = { viewModel.toggleAlarmVibration(it) }
+            )
+
+            Divider(modifier = Modifier.padding(vertical = 8.dp))
+
+            // 4. Nap Section
             Text(
                 text = stringResource(R.string.settings_nap_title),
                 style = MaterialTheme.typography.titleMedium,

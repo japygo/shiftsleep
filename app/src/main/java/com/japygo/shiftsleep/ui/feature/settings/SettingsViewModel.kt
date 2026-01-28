@@ -34,4 +34,40 @@ class SettingsViewModel @Inject constructor(
             userPreferencesRepository.setPreferredNapDuration(duration)
         }
     }
+
+    fun setCommuteTime(minutes: Int) {
+        viewModelScope.launch {
+            userPreferencesRepository.setCommuteTimeMinutes(minutes)
+        }
+    }
+
+    fun setWindDownTime(minutes: Int) {
+        viewModelScope.launch {
+            userPreferencesRepository.setWindDownMinutes(minutes)
+        }
+    }
+
+    fun setSmartAlarmWindow(window: Int) {
+        viewModelScope.launch {
+            userPreferencesRepository.setSmartAlarmWindow(window)
+        }
+    }
+
+    fun toggleAlarmSound(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setAlarmSoundEnabled(enabled)
+        }
+    }
+
+    fun toggleAlarmVibration(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setAlarmVibrationEnabled(enabled)
+        }
+    }
+
+    fun toggleBedtimeNotification(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setBedtimeNotificationEnabled(enabled)
+        }
+    }
 }

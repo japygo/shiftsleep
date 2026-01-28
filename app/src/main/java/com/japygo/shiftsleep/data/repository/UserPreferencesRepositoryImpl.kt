@@ -29,6 +29,13 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         val CAFFEINE_NOTI_ENABLED = booleanPreferencesKey("caffeine_noti_enabled")
         val PHOTO_NOTI_ENABLED = booleanPreferencesKey("photo_noti_enabled")
         val PREFERRED_NAP_DURATION = intPreferencesKey("preferred_nap_duration")
+        
+        val COMMUTE_TIME_MINUTES = intPreferencesKey("commute_time_minutes")
+        val WIND_DOWN_MINUTES = intPreferencesKey("wind_down_minutes")
+        val SMART_ALARM_WINDOW = intPreferencesKey("smart_alarm_window")
+        val IS_ALARM_SOUND_ENABLED = booleanPreferencesKey("is_alarm_sound_enabled")
+        val IS_ALARM_VIBRATION_ENABLED = booleanPreferencesKey("is_alarm_vibration_enabled")
+        val IS_BEDTIME_NOTIFICATION_ENABLED = booleanPreferencesKey("is_bedtime_notification_enabled")
     }
 
     override val isOnboardingCompleted: Flow<Boolean> = dataStore.data
@@ -106,7 +113,13 @@ class UserPreferencesRepositoryImpl @Inject constructor(
                 lastNapTimestamp = preferences[PreferencesKeys.LAST_NAP_TIMESTAMP] ?: 0L,
                 caffeineNotiEnabled = preferences[PreferencesKeys.CAFFEINE_NOTI_ENABLED] ?: true,
                 photoNotiEnabled = preferences[PreferencesKeys.PHOTO_NOTI_ENABLED] ?: true,
-                preferredNapDuration = preferences[PreferencesKeys.PREFERRED_NAP_DURATION] ?: 30
+                preferredNapDuration = preferences[PreferencesKeys.PREFERRED_NAP_DURATION] ?: 30,
+                commuteTimeMinutes = preferences[PreferencesKeys.COMMUTE_TIME_MINUTES] ?: 30,
+                windDownMinutes = preferences[PreferencesKeys.WIND_DOWN_MINUTES] ?: 90,
+                smartAlarmWindow = preferences[PreferencesKeys.SMART_ALARM_WINDOW] ?: 30,
+                isAlarmSoundEnabled = preferences[PreferencesKeys.IS_ALARM_SOUND_ENABLED] ?: true,
+                isAlarmVibrationEnabled = preferences[PreferencesKeys.IS_ALARM_VIBRATION_ENABLED] ?: true,
+                isBedtimeNotificationEnabled = preferences[PreferencesKeys.IS_BEDTIME_NOTIFICATION_ENABLED] ?: true
             )
         }
 
@@ -120,5 +133,29 @@ class UserPreferencesRepositoryImpl @Inject constructor(
 
     override suspend fun setPreferredNapDuration(duration: Int) {
         dataStore.edit { it[PreferencesKeys.PREFERRED_NAP_DURATION] = duration }
+    }
+    
+    override suspend fun setCommuteTimeMinutes(minutes: Int) {
+        dataStore.edit { it[PreferencesKeys.COMMUTE_TIME_MINUTES] = minutes }
+    }
+
+    override suspend fun setWindDownMinutes(minutes: Int) {
+        dataStore.edit { it[PreferencesKeys.WIND_DOWN_MINUTES] = minutes }
+    }
+
+    override suspend fun setSmartAlarmWindow(minutes: Int) {
+        dataStore.edit { it[PreferencesKeys.SMART_ALARM_WINDOW] = minutes }
+    }
+
+    override suspend fun setAlarmSoundEnabled(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.IS_ALARM_SOUND_ENABLED] = enabled }
+    }
+
+    override suspend fun setAlarmVibrationEnabled(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.IS_ALARM_VIBRATION_ENABLED] = enabled }
+    }
+
+    override suspend fun setBedtimeNotificationEnabled(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.IS_BEDTIME_NOTIFICATION_ENABLED] = enabled }
     }
 }

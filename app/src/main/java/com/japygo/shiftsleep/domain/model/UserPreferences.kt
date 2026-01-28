@@ -9,5 +9,13 @@ data class UserPreferences(
     // New settings
     val caffeineNotiEnabled: Boolean = true,
     val photoNotiEnabled: Boolean = true,
-    val preferredNapDuration: Int = 30 // 15, 30, 90
+    val preferredNapDuration: Int = 30, // 15, 30, 90
+    
+    // Expanded Settings
+    val commuteTimeMinutes: Int = 30,
+    val windDownMinutes: Int = 90,
+    val smartAlarmWindow: Int = 30, // 15, 30, 45
+    val isAlarmSoundEnabled: Boolean = true,
+    val isAlarmVibrationEnabled: Boolean = true,
+    val isBedtimeNotificationEnabled: Boolean = true
 )

@@ -154,4 +154,28 @@
     <string name="settings_nap_15">Micro Nap (15m)</string>
     <string name="settings_nap_30">Power Nap (30m)</string>
     <string name="settings_nap_90">Full Cycle (90m)</string>
+    
+    <!-- Onboarding Recommendation -->
+    <string name="onboarding_recommendation_title">First Sleep Recommendation</string>
+    <string name="onboarding_recommendation_for_work">For %s shift</string>
+    <string name="onboarding_recommendation_start_work">Start work %s</string>
+    <string name="onboarding_recommendation_off_day">Off Day</string>
+    <string name="onboarding_recommendation_bedtime">Bedtime</string>
+    <string name="onboarding_recommendation_waketime">Wake-up Time</string>
+    <string name="onboarding_recommendation_desc">Recommended schedule for optimal condition.</string>
+
+    <!-- Detailed Settings -->
+    <string name="settings_bedtime_noti">Alert 30m before bed</string>
+    <string name="settings_section_schedule">Work/Sleep Schedule</string>
+    <string name="settings_commute_time">Commute: %d min</string>
+    <string name="settings_wind_down">Wind-down Time</string>
+    <string name="settings_minutes_format">%d min</string>
+    <string name="settings_section_alarm">Alarm Settings</string>
+    <string name="settings_smart_alarm_window">Smart Alarm Window</string>
+    <string name="settings_smart_alarm_window_format">±%d min</string>
+    <string name="settings_alarm_sound">Alarm Sound</string>
+    <string name="settings_alarm_vibration">Vibration</string>
+
+    <!-- Sleep Mode New -->
+    <string name="sleep_mode_slide_to_unlock">Slide to stop sleep</string>
 </resources>
