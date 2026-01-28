@@ -1,13 +1,29 @@
 package com.japygo.shiftsleep.ui.feature.sleep
 
 import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -17,20 +33,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.japygo.shiftsleep.R
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.ui.unit.IntOffset
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
@@ -42,9 +49,6 @@ fun SlideToUnlockButton(
     var offsetX by remember { mutableStateOf(0f) }
     val width = 300.dp
     val thumbSize = 56.dp
-    
-    // Convert to pixels for threshold calculation - simplified for now
-    // Actually we need `BoxWithConstraints` to get proper width in pixels
     
     Box(
         modifier = modifier
@@ -68,11 +72,7 @@ fun SlideToUnlockButton(
                 .draggable(
                     orientation = Orientation.Horizontal,
                     state = rememberDraggableState { delta ->
-                        // Simple locking logic
-                        // In real app, convert dp to px. 
-                        // Assuming 300dp width roughly maps to some px. 
-                        // Limit dragging.
-                        val maxDrag = 600f // Approximate px for ~240dp
+                        val maxDrag = 600f // Approximate px
                         val newOffset = (offsetX + delta).coerceIn(0f, maxDrag)
                         offsetX = newOffset
                     },
@@ -86,7 +86,7 @@ fun SlideToUnlockButton(
                 )
         ) {
             Icon(
-                imageVector = androidx.compose.material.icons.Icons.Default.ChevronRight,
+                imageVector = Icons.Default.ChevronRight,
                 contentDescription = null,
                 tint = Color.White,
                 modifier = Modifier.align(Alignment.Center)
@@ -97,46 +97,89 @@ fun SlideToUnlockButton(
 
 @Composable
 fun WaveAnimation(decibel: Float) {
-    val infiniteTransition = androidx.compose.animation.core.rememberInfiniteTransition()
+    val infiniteTransition = rememberInfiniteTransition()
     val scale by infiniteTransition.animateFloat(
         initialValue = 1f,
         targetValue = 1.5f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            animation = androidx.compose.animation.core.tween(2000),
+        animationSpec = infiniteRepeatable(
+            animation = tween(2000),
             repeatMode = androidx.compose.animation.core.RepeatMode.Restart
         )
     )
     val alpha by infiniteTransition.animateFloat(
         initialValue = 0.5f,
         targetValue = 0f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            animation = androidx.compose.animation.core.tween(2000),
+        animationSpec = infiniteRepeatable(
+            animation = tween(2000),
             repeatMode = androidx.compose.animation.core.RepeatMode.Restart
         )
     )
     
-    // Use decibel to adjust base size or color
-    // Lavender color: 0xFFE6E6FA (Web) -> Color(0xFFE6E6FA)
     val lavender = Color(0xFFE6E6FA)
 
     Box(contentAlignment = Alignment.Center) {
-        // Pulse 1
-        androidx.compose.foundation.Canvas(modifier = Modifier.size(200.dp)) {
+        Canvas(modifier = Modifier.size(200.dp)) {
             drawCircle(
                 color = lavender.copy(alpha = alpha),
                 radius = size.minDimension / 2 * scale
             )
         }
-        // Pulse 2 (offset)
-        // ... simplified for now
         
-        // Central Core
         Box(
             modifier = Modifier
                 .size(100.dp)
                 .clip(CircleShape)
                 .background(lavender.copy(alpha = 0.8f))
         )
+    }
+}
+
+@Composable
+fun BatteryOptimizationCard(
+    isOptimized: Boolean,
+    onNavigateToSettings: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isOptimized) 
+                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+            else 
+                MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.8f)
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = if (isOptimized) Icons.Default.CheckCircle else Icons.Default.Warning,
+                contentDescription = null,
+                tint = if (isOptimized) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+            )
+            Spacer(modifier = Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.battery_optimize_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = if (isOptimized) 
+                        stringResource(R.string.battery_optimize_already_done)
+                    else 
+                        stringResource(R.string.battery_optimize_desc),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            if (!isOptimized) {
+                TextButton(onClick = onNavigateToSettings) {
+                    Text(stringResource(R.string.battery_optimize_button))
+                }
+            }
+        }
     }
 }
 
@@ -150,6 +193,11 @@ fun SleepModeScreen(
     val currentDecibel by viewModel.currentDecibel.collectAsState()
     
     val context = LocalContext.current
+    val powerManager = remember { context.getSystemService(Context.POWER_SERVICE) as PowerManager }
+    var isBatteryOptimized by remember { 
+        mutableStateOf(powerManager.isIgnoringBatteryOptimizations(context.packageName)) 
+    }
+
     val permissionsToRequest = mutableListOf(Manifest.permission.RECORD_AUDIO)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         permissionsToRequest.add(Manifest.permission.POST_NOTIFICATIONS)
@@ -164,7 +212,6 @@ fun SleepModeScreen(
         }
     }
 
-    // Timer
     var currentTime by remember { mutableStateOf(LocalTime.now()) }
     LaunchedEffect(Unit) {
         while(true) {
@@ -181,6 +228,23 @@ fun SleepModeScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        if (!isTracking) {
+            BatteryOptimizationCard(
+                isOptimized = isBatteryOptimized,
+                onNavigateToSettings = {
+                    val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                        data = Uri.parse("package:${context.packageName}")
+                    }
+                    try {
+                        context.startActivity(intent)
+                    } catch (e: Exception) {
+                        val generalIntent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                        context.startActivity(generalIntent)
+                    }
+                }
+            )
+        }
+
         Text(
             text = currentTime.format(DateTimeFormatter.ofPattern("HH:mm")),
             style = MaterialTheme.typography.displayLarge,

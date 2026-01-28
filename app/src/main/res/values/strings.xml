@@ -197,4 +197,10 @@
     <string name="analysis_grade_excellent">우수</string>
     <string name="analysis_grade_normal">보통</string>
     <string name="analysis_grade_bad">나쁨</string>
+    <!-- Battery Optimization -->
+    <string name="battery_optimize_title">배터리 최적화 안내</string>
+    <string name="battery_optimize_desc">교대 근무 수면 패턴을 밤새 정확하게 측정하기 위해 배터리 최적화 제외 설정이 필요합니다.</string>
+    <string name="battery_optimize_button">설정으로 이동</string>
+    <string name="battery_optimize_already_done">시스템 최적화 제외 설정됨 (권장)</string>
+    
 </resources>

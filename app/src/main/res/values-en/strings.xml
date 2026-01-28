@@ -199,4 +199,10 @@
     <string name="analysis_grade_excellent">Excellent</string>
     <string name="analysis_grade_normal">Normal</string>
     <string name="analysis_grade_bad">Bad</string>
+    <!-- Battery Optimization -->
+    <string name="battery_optimize_title">Battery Optimization Guide</string>
+    <string name="battery_optimize_desc">To accurately track sleep patterns all night, we recommend excluding the app from battery optimization.</string>
+    <string name="battery_optimize_button">Go to Settings</string>
+    <string name="battery_optimize_already_done">Battery optimization excluded (Recommended)</string>
+
 </resources>
