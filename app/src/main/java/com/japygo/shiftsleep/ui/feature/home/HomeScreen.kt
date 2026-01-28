@@ -1,6 +1,7 @@
 package com.japygo.shiftsleep.ui.feature.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,6 +25,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
 import java.time.format.DateTimeFormatter
 import java.time.LocalTime
 
@@ -172,29 +175,52 @@ fun HomeContent(
                         )
                     )
             ) {
-                // Background Track
-                CircularProgressIndicator(
-                    progress = { 1f },
-                    modifier = Modifier.fillMaxSize().padding(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    strokeWidth = 20.dp,
-                    trackColor = Color.Transparent,
-                )
-                // Active Progress
-                CircularProgressIndicator(
-                    progress = { state.energyLevel / 100f },
-                    modifier = Modifier.fillMaxSize().padding(16.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    strokeWidth = 20.dp,
-                    trackColor = Color.Transparent,
-                    strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
-                )
+                val progress = state.energyLevel / 100f
+                val tealStart = com.japygo.shiftsleep.ui.theme.EnergyTealStart
+                val tealEnd = com.japygo.shiftsleep.ui.theme.EnergyTealEnd
+                val trackColor = MaterialTheme.colorScheme.surfaceVariant
+                
+                Canvas(modifier = Modifier.fillMaxSize().padding(24.dp)) {
+                    val strokeWidth = 20.dp.toPx()
+                    val diameter = size.minDimension
+                    val topLeftOffset = androidx.compose.ui.geometry.Offset(
+                        (size.width - diameter) / 2,
+                        (size.height - diameter) / 2
+                    )
+                    val sizeSq = androidx.compose.ui.geometry.Size(diameter, diameter)
+
+                    // Track
+                    drawArc(
+                        color = trackColor,
+                        startAngle = -90f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        style = Stroke(strokeWidth, cap = StrokeCap.Round),
+                        topLeft = topLeftOffset,
+                        size = sizeSq
+                    )
+                    
+                    // Progress with Gradient
+                    // Use vertical gradient for robust visual
+                    drawArc(
+                        brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                            colors = listOf(tealStart, tealEnd)
+                        ),
+                        startAngle = -90f,
+                        sweepAngle = 360f * progress,
+                        useCenter = false,
+                        style = Stroke(strokeWidth, cap = StrokeCap.Round),
+                        topLeft = topLeftOffset,
+                        size = sizeSq
+                    )
+                }
+
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = "${state.energyLevel}%",
                         style = MaterialTheme.typography.displayLarge,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = com.japygo.shiftsleep.ui.theme.EnergyTealEnd
                     )
                     Text(
                         text = stringResource(R.string.home_body_battery),

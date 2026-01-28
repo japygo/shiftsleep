@@ -16,6 +16,9 @@ val WorkTypeEvening = Color(0xFFBA68C8)   // Purple
 val WorkTypeNight = Color(0xFF4FC3F7)     // Light Blue
 val WorkTypeOff = Color(0xFF81C784)       // Green
 
+val EnergyTealStart = Color(0xFF4DD0E1)
+val EnergyTealEnd = Color(0xFF009688)
+
 // Legacy compatibility if needed or removed
 val Purple80 = Color(0xFFD0BCFF)
 val PurpleGrey80 = Color(0xFFCCC2DC)

@@ -93,14 +93,14 @@ class ScheduleViewModel @Inject constructor(
         }
     }
 
-    fun addWorkType(name: String, icon: String, startTime: java.time.LocalTime, color: Int) {
+    fun addWorkType(name: String, icon: String, startTime: java.time.LocalTime, endTime: java.time.LocalTime, color: Int) {
         viewModelScope.launch {
             try {
                 val workType = WorkTypeEntity(
                     name = name,
                     icon = icon,
                     startTime = startTime,
-                    endTime = startTime.plusHours(9), // Default logic for now
+                    endTime = endTime,
                     color = color,
                     isSystemDefault = false
                 )

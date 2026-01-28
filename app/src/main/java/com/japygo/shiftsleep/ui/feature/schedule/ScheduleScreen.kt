@@ -185,8 +185,8 @@ fun ScheduleScreen(
     if (showAddWorkTypeDialog) {
         AddWorkTypeDialog(
             onDismiss = { showAddWorkTypeDialog = false },
-            onSave = { name, icon, startTime, color ->
-                viewModel.addWorkType(name, icon, startTime, color)
+            onSave = { name, icon, startTime, endTime, color ->
+                viewModel.addWorkType(name, icon, startTime, endTime, color)
                 showAddWorkTypeDialog = false
             }
         )

@@ -186,4 +186,12 @@
     <string name="dialog_add_work_type_time">Start Time</string>
     <string name="dialog_add_work_type_color">Color</string>
     <string name="dialog_add_work_type_add">Add</string>
+    <string name="dialog_add_work_type_time_start">Start Work</string>
+    <string name="dialog_add_work_type_time_end">End Work</string>
+    
+    <!-- Analysis Grades -->
+    <string name="analysis_grade_highest">Highest</string>
+    <string name="analysis_grade_excellent">Excellent</string>
+    <string name="analysis_grade_normal">Normal</string>
+    <string name="analysis_grade_bad">Bad</string>
 </resources>

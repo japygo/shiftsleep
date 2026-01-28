@@ -28,11 +28,12 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun AddWorkTypeDialog(
     onDismiss: () -> Unit,
-    onSave: (String, String, LocalTime, Int) -> Unit
+    onSave: (String, String, LocalTime, LocalTime, Int) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var selectedIcon by remember { mutableStateOf("☀️") }
     var startTime by remember { mutableStateOf(LocalTime.of(9, 0)) }
+    var endTime by remember { mutableStateOf(LocalTime.of(18, 0)) }
     var selectedColor by remember { mutableStateOf(Color(0xFFFFA726)) } // Default Orange
 
     val availableIcons = listOf(
@@ -94,11 +95,26 @@ fun AddWorkTypeDialog(
                 }
 
                 // 3. Time Selection
-                TimeInputRow(
-                    label = stringResource(R.string.dialog_add_work_type_time),
-                    time = startTime,
-                    onTimeChange = { startTime = it }
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        TimeInputRow(
+                            label = stringResource(R.string.dialog_add_work_type_time_start),
+                            time = startTime,
+                            onTimeChange = { startTime = it }
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        TimeInputRow(
+                            label = stringResource(R.string.dialog_add_work_type_time_end),
+                            time = endTime,
+                            onTimeChange = { endTime = it }
+                        )
+                    }
+                }
 
                 // 4. Color Selection
                 Text(stringResource(R.string.dialog_add_work_type_color), style = MaterialTheme.typography.labelLarge)
@@ -129,7 +145,7 @@ fun AddWorkTypeDialog(
             Button(
                 onClick = {
                     if (name.isNotBlank()) {
-                        onSave(name, selectedIcon, startTime, selectedColor.toArgb())
+                        onSave(name, selectedIcon, startTime, endTime, selectedColor.toArgb())
                         onDismiss()
                     }
                 },

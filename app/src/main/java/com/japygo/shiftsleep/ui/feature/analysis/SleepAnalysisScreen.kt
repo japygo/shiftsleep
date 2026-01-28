@@ -89,6 +89,7 @@ fun SleepAnalysisScreen(
                 is SleepSessionUiState.Success -> {
                     SleepSessionContent(
                         session = state.session,
+                        logs = state.logs,
                         onDone = onNavigateBack
                     )
                 }
@@ -100,6 +101,7 @@ fun SleepAnalysisScreen(
 @Composable
 fun SleepSessionContent(
     session: SleepSessionEntity,
+    logs: List<com.japygo.shiftsleep.data.local.entity.SleepLogEntity> = emptyList(),
     onDone: () -> Unit
 ) {
     Column(
@@ -132,7 +134,15 @@ fun SleepSessionContent(
             }
         }
 
-        // 2. Main Score Gauge
+        // 2. Main Score Gauge (5-Tier)
+        val (gradeRes, gradeColor) = when {
+            session.sleepScore >= 90 -> Pair(R.string.analysis_grade_highest, Color(0xFF4CAF50)) // Highest
+            session.sleepScore >= 80 -> Pair(R.string.analysis_grade_excellent, Color(0xFF81C784)) // Excellent
+            session.sleepScore >= 60 -> Pair(R.string.analysis_grade_normal, Color(0xFFFFC107)) // Normal
+            session.sleepScore >= 40 -> Pair(R.string.analysis_grade_poor, Color(0xFFFF9800)) // Poor
+            else -> Pair(R.string.analysis_grade_bad, Color(0xFFF44336)) // Bad
+        }
+
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier.size(220.dp)
@@ -147,7 +157,7 @@ fun SleepSessionContent(
             CircularProgressIndicator(
                 progress = { session.sleepScore / 100f },
                 modifier = Modifier.fillMaxSize(),
-                color = if (session.sleepScore >= 80) Color(0xFF4CAF50) else if (session.sleepScore >= 60) Color(0xFFFFC107) else Color(0xFFF44336),
+                color = gradeColor,
                 strokeWidth = 16.dp,
                 strokeCap = StrokeCap.Round
             )
@@ -159,15 +169,27 @@ fun SleepSessionContent(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = when {
-                        session.sleepScore >= 80 -> stringResource(R.string.analysis_grade_good)
-                        session.sleepScore >= 60 -> stringResource(R.string.analysis_grade_fair)
-                        else -> stringResource(R.string.analysis_grade_poor)
-                    },
+                    text = stringResource(gradeRes),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = if (session.sleepScore >= 80) Color(0xFF4CAF50) else if (session.sleepScore >= 60) Color(0xFFFFC107) else Color(0xFFF44336)
+                    color = gradeColor
                 )
+                // Stars
+                Row {
+                    val stars = when {
+                        session.sleepScore >= 90 -> 5
+                        session.sleepScore >= 80 -> 4
+                        session.sleepScore >= 60 -> 3
+                        session.sleepScore >= 40 -> 2
+                        else -> 1
+                    }
+                    repeat(stars) {
+                        Text("★", color = gradeColor, fontSize = 16.sp)
+                    }
+                    repeat(5 - stars) {
+                        Text("☆", color = Color.Gray.copy(alpha=0.5f), fontSize = 16.sp)
+                    }
+                }
             }
         }
 
@@ -188,7 +210,7 @@ fun SleepSessionContent(
             fontWeight = FontWeight.Bold,
             modifier = Modifier.align(Alignment.Start)
         )
-        SleepTimelineGraph(session)
+        SleepTimelineGraph(session, logs)
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -249,41 +271,80 @@ fun StatCard(data: StatData, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun SleepTimelineGraph(session: SleepSessionEntity) {
-    // Mocking a timeline pattern based on duration if no detailed log exists
+fun SleepTimelineGraph(
+    session: SleepSessionEntity,
+    logs: List<com.japygo.shiftsleep.data.local.entity.SleepLogEntity> = emptyList()
+) {
+    if (logs.isEmpty()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(120.dp)
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest, RoundedCornerShape(8.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("No detailed log data", style = MaterialTheme.typography.bodySmall)
+        }
+        return
+    }
+    // Process logs: Filter Movement and Audio
+    // Normalize time to 0..1 based on session duration
+    val startTime = session.startTime
+    val durationMin = session.durationMinutes.coerceAtLeast(1)
+    
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
-            .height(120.dp)
+            .height(150.dp)
             .background(MaterialTheme.colorScheme.surfaceContainerLowest, RoundedCornerShape(8.dp))
     ) {
         val width = size.width
         val height = size.height
-        val segments = 60 // 60 data points for smoothness
         
-        // Pattern: Starts with Light, drops to Deep, cycles...
-        // We'll use a deterministic pseudo-random pattern based on session.id or startTime
-        val seed = session.id
+        // Group logs into buckets (e.g., 5-minute buckets) for smoother graph
+        val buckets = 50 
+        val bucketWidth = width / buckets
+        val bucketDurationMinutes = durationMin.toDouble() / buckets
         
-        for (i in 0 until segments) {
-            val x = (i.toFloat() / segments) * width
-            val nextX = ((i + 1).toFloat() / segments) * width
+        for (i in 0 until buckets) {
+            val bucketStartMin = i * bucketDurationMinutes
+            val bucketEndMin = (i + 1) * bucketDurationMinutes
             
-            // Determine "Stage" height (0 = Deep, 0.4 = Light, 0.8 = Snoring/Awake?)
-            // Simple sin/cos pattern for mockup
-            val stageValue = if (i % 20 < 8) 0.8f else if (i % 20 < 15) 0.4f else 0.1f
-            val stageHeight = height * (1f - stageValue)
-            
-            val color = when {
-                stageValue < 0.3f -> Color(0xFF3F51B5) // Deep
-                stageValue < 0.6f -> Color(0xFF03A9F4) // Light
-                else -> Color(0xFFF44336) // Snoring/Awake
+            // Filter logs in this bucket
+            val logsInBucket = logs.filter { log ->
+                val logMin = java.time.temporal.ChronoUnit.MINUTES.between(startTime, log.timestamp)
+                logMin >= bucketStartMin && logMin < bucketEndMin
             }
+            
+            val maxMovement = logsInBucket
+                .filter { it.type == com.japygo.shiftsleep.data.local.entity.LogType.MOVEMENT }
+                .maxOfOrNull { it.value } ?: 0f
+                
+            val maxAudio = logsInBucket
+                .filter { it.type == com.japygo.shiftsleep.data.local.entity.LogType.AUDIO }
+                .maxOfOrNull { it.value } ?: 0f
+            
+            // Determine Color & Height
+            val activityScore = (maxMovement * 10) + (maxAudio / 2) // Rough heuristic
+            
+            val stageHeightRatio = when {
+                activityScore > 50 -> 0.2f // Awake/Disturbed
+                activityScore > 20 -> 0.5f // Light
+                else -> 0.9f // Deep
+            }
+             
+            val color = when {
+                activityScore > 50 -> Color(0xFFEF5350) // Red (Awake/Noise)
+                activityScore > 20 -> Color(0xFF42A5F5) // Blue (Light)
+                else -> Color(0xFF3F51B5) // Indigo (Deep)
+            }
+            
+            val barHeight = height * stageHeightRatio
             
             drawRect(
                 color = color,
-                topLeft = androidx.compose.ui.geometry.Offset(x, stageHeight),
-                size = androidx.compose.ui.geometry.Size(nextX - x, height - stageHeight)
+                topLeft = androidx.compose.ui.geometry.Offset(i * bucketWidth, height - barHeight),
+                size = androidx.compose.ui.geometry.Size(bucketWidth - 1f, barHeight)
             )
         }
     }

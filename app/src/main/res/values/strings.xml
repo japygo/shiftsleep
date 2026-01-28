@@ -184,4 +184,12 @@
     <string name="dialog_add_work_type_time">시작 시간</string>
     <string name="dialog_add_work_type_color">색상</string>
     <string name="dialog_add_work_type_add">추가</string>
+    <string name="dialog_add_work_type_time_start">출근</string>
+    <string name="dialog_add_work_type_time_end">퇴근</string>
+    
+    <!-- Analysis Grades -->
+    <string name="analysis_grade_highest">최고</string>
+    <string name="analysis_grade_excellent">우수</string>
+    <string name="analysis_grade_normal">보통</string>
+    <string name="analysis_grade_bad">나쁨</string>
 </resources>

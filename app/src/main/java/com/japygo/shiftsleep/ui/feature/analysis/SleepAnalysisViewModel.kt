@@ -29,7 +29,8 @@ class SleepAnalysisViewModel @Inject constructor(
             try {
                 val session = sleepRepository.getLastSession()
                 if (session != null) {
-                    _uiState.value = SleepSessionUiState.Success(session)
+                    val logs = sleepRepository.getSessionLogs(session.id)
+                    _uiState.value = SleepSessionUiState.Success(session, logs)
                 } else {
                     _uiState.value = SleepSessionUiState.Empty
                 }

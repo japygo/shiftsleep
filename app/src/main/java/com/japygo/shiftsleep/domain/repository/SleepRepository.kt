@@ -22,4 +22,5 @@ interface SleepRepository {
 
     suspend fun getAverageSleepScore(startTime: LocalDateTime): Double?
     suspend fun getTotalSleepDebt(startTime: LocalDateTime): Long?
+    suspend fun getSessionLogs(sessionId: Long): List<SleepLogEntity>
 }
