@@ -21,8 +21,11 @@ class HomeViewModel @Inject constructor(
     private val sleepRepository: SleepRepository,
     private val scheduleRepository: ScheduleRepository,
     private val sleepAdviceUseCase: SleepAdviceUseCase,
-    private val alarmScheduler: com.japygo.shiftsleep.domain.util.AlarmScheduler
+    private val alarmScheduler: com.japygo.shiftsleep.domain.util.AlarmScheduler,
+    private val userPreferencesRepository: com.japygo.shiftsleep.domain.repository.UserPreferencesRepository
 ) : ViewModel() {
+
+    val trackingFailureOccurred = userPreferencesRepository.trackingFailureOccurred
 
     private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
     val uiState = _uiState.asStateFlow()
@@ -74,6 +77,12 @@ class HomeViewModel @Inject constructor(
             return targetWindow
         }
         return null
+    }
+
+    fun dismissTrackingFailure() {
+        viewModelScope.launch {
+            userPreferencesRepository.setTrackingFailureOccurred(false)
+        }
     }
 }
 

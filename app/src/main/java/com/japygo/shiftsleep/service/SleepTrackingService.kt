@@ -12,6 +12,13 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import android.os.PowerManager
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.WorkManager
+import java.util.concurrent.TimeUnit
+import com.japygo.shiftsleep.worker.SleepTrackingWatchdogWorker
+import com.japygo.shiftsleep.domain.repository.UserPreferencesRepository
 import com.japygo.shiftsleep.MainActivity
 import com.japygo.shiftsleep.R
 import com.japygo.shiftsleep.data.classifier.SleepClassifier
@@ -45,6 +52,11 @@ class SleepTrackingService : Service() {
 
     @Inject
     lateinit var sleepRepository: com.japygo.shiftsleep.domain.repository.SleepRepository
+
+    @Inject
+    lateinit var userPreferencesRepository: UserPreferencesRepository
+
+    private var wakeLock: PowerManager.WakeLock? = null
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -118,6 +130,13 @@ class SleepTrackingService : Service() {
         accumulatedNoiseEvents = 0
         minuteTrackerTime = System.currentTimeMillis()
         
+        accumulatedNoiseEvents = 0
+        minuteTrackerTime = System.currentTimeMillis()
+        
+        acquireWakeLock()
+        scheduleWatchdog()
+        serviceScope.launch { userPreferencesRepository.setSleepTrackingActive(true) }
+        
         accelerometerManager.start()
         
         serviceScope.launch {
@@ -190,6 +209,12 @@ class SleepTrackingService : Service() {
                             currentMinuteSnoreDetected = false
                         }
                         minuteTrackerTime = now
+                        if (currentMinuteSnoreDetected) {
+                            accumulatedSnoringMinutes++
+                            currentMinuteSnoreDetected = false
+                        }
+                        minuteTrackerTime = now
+                        serviceScope.launch { userPreferencesRepository.updateHeartbeat() }
                     }
                 }
             }
@@ -204,6 +229,10 @@ class SleepTrackingService : Service() {
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
         _isTracking.value = false
+        
+        releaseWakeLock()
+        cancelWatchdog()
+        serviceScope.launch { userPreferencesRepository.setSleepTrackingActive(false) }
         
         val endTime = LocalDateTime.now()
         val startTime = sessionStartTime ?: endTime.minusHours(8)
@@ -293,5 +322,32 @@ class SleepTrackingService : Service() {
         val notification = com.japygo.shiftsleep.domain.util.NotificationHelper.buildAlarmNotification(this)
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(1002, notification)
+    }
+
+    private fun acquireWakeLock() {
+        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ShiftSleep:SleepTrackingService")
+        wakeLock?.acquire(10 * 60 * 60 * 1000L) // 10 hours safety timeout
+    }
+
+    private fun releaseWakeLock() {
+        if (wakeLock?.isHeld == true) {
+            wakeLock?.release()
+        }
+        wakeLock = null
+    }
+
+    private fun scheduleWatchdog() {
+        val request = PeriodicWorkRequestBuilder<SleepTrackingWatchdogWorker>(15, TimeUnit.MINUTES)
+            .build()
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+            "sleep_tracking_watchdog",
+            ExistingPeriodicWorkPolicy.UPDATE,
+            request
+        )
+    }
+
+    private fun cancelWatchdog() {
+        WorkManager.getInstance(this).cancelUniqueWork("sleep_tracking_watchdog")
     }
 }

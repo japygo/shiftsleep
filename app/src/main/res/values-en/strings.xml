@@ -51,4 +51,21 @@
     <string name="onboarding_permission_desc">To track sleep and wake you up reliably, we need a few permissions.</string>
     <string name="onboarding_battery_opt">Allow Background Activity (Important)</string>
     <string name="onboarding_grant_permission">Grant Permissions</string>
+
+    <!-- Home Screen -->
+    <string name="home_greeting">Hello</string>
+    <string name="home_body_battery">Body Level</string>
+    <string name="home_upcoming_sleep">Upcoming Sleep</string>
+    <string name="home_bedtime">BEDTIME</string>
+    <string name="home_wake_up">WAKE UP</string>
+    <string name="home_start_sleep">Start Sleep</string>
+    <string name="home_schedule">Schedule</string>
+    <string name="home_sleep_insight">Sleep Insight</string>
+    <string name="home_last_night_score">Last Night: %d</string>
+
+    <!-- Reliability Dialog -->
+    <string name="dialog_tracking_stopped_title">Measurement Stopped</string>
+    <string name="dialog_tracking_stopped_message">The system stopped the app in the background. To ensure reliable sleep analysis, please set battery optimization to \"Unrestricted\".</string>
+    <string name="dialog_action_settings">Settings</string>
+    <string name="dialog_action_close">Close</string>
 </resources>

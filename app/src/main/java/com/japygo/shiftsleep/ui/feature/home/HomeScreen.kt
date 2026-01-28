@@ -24,6 +24,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import java.time.format.DateTimeFormatter
 
+import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
+import android.provider.Settings
+import android.net.Uri
+import android.view.View
+import androidx.compose.ui.res.stringResource
+import com.japygo.shiftsleep.R
 @Composable
 fun HomeScreen(
     onNavigateToSleep: () -> Unit,
@@ -31,6 +38,32 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val trackingFailure by viewModel.trackingFailureOccurred.collectAsState(initial = false)
+    val context = LocalContext.current
+
+    if (trackingFailure) {
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissTrackingFailure() },
+            title = { Text(stringResource(R.string.dialog_tracking_stopped_title)) },
+            text = { Text(stringResource(R.string.dialog_tracking_stopped_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.dismissTrackingFailure()
+                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                        data = Uri.fromParts("package", context.packageName, null)
+                    }
+                    context.startActivity(intent)
+                }) {
+                    Text(stringResource(R.string.dialog_action_settings))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.dismissTrackingFailure() }) {
+                    Text(stringResource(R.string.dialog_action_close))
+                }
+            }
+        )
+    }
 
     Scaffold { paddingValues ->
         Box(
@@ -69,7 +102,7 @@ fun HomeContent(
         // 1. Header
         item {
             Text(
-                text = "Good Evening, Hyunjin", // Mock
+                text = stringResource(R.string.home_greeting),
                 style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
@@ -118,7 +151,7 @@ fun HomeContent(
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "Body Battery",
+                        text = stringResource(R.string.home_body_battery),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -154,7 +187,7 @@ fun HomeContent(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Upcoming Sleep",
+                                    text = stringResource(R.string.home_upcoming_sleep),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onPrimary
@@ -173,7 +206,7 @@ fun HomeContent(
                             ) {
                                 Column {
                                     Text(
-                                        text = "BEDTIME",
+                                        text = stringResource(R.string.home_bedtime),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
                                     )
@@ -191,7 +224,7 @@ fun HomeContent(
                                 )
                                 Column(horizontalAlignment = Alignment.End) {
                                     Text(
-                                        text = "WAKE UP",
+                                        text = stringResource(R.string.home_wake_up),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
                                     )
@@ -228,7 +261,7 @@ fun HomeContent(
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Default.Bedtime, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text("Start Sleep", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.home_start_sleep), style = MaterialTheme.typography.titleMedium)
                         }
                     }
                 }
@@ -246,7 +279,7 @@ fun HomeContent(
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Default.CalendarToday, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text("Schedule", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.home_schedule), style = MaterialTheme.typography.titleMedium)
                         }
                     }
                 }
@@ -262,7 +295,7 @@ fun HomeContent(
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
                     Text(
-                        text = "Sleep Insight",
+                        text = stringResource(R.string.home_sleep_insight),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -271,7 +304,7 @@ fun HomeContent(
                     
                     if (state.lastSleepSession != null) {
                         Text(
-                            text = "Last Night: Score ${state.lastSleepSession.sleepScore}",
+                            text = stringResource(R.string.home_last_night_score, state.lastSleepSession.sleepScore),
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary

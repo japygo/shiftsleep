@@ -50,4 +50,21 @@
     <string name="onboarding_permission_desc">수면 패턴을 분석하고 정확한 시간에 깨워드리기 위해 몇 가지 권한이 필요합니다.</string>
     <string name="onboarding_battery_opt">백그라운드 실행 허용 (필수)</string>
     <string name="onboarding_grant_permission">권한 허용하기</string>
+
+    <!-- Home Screen -->
+    <string name="home_greeting">안녕하세요</string>
+    <string name="home_body_battery">신체 에너지</string>
+    <string name="home_upcoming_sleep">다음 수면</string>
+    <string name="home_bedtime">취침</string>
+    <string name="home_wake_up">기상</string>
+    <string name="home_start_sleep">수면 시작</string>
+    <string name="home_schedule">일정</string>
+    <string name="home_sleep_insight">수면 인사이트</string>
+    <string name="home_last_night_score">어젯밤 점수: %d</string>
+
+    <!-- Reliability Dialog -->
+    <string name="dialog_tracking_stopped_title">측정이 중단되었습니다</string>
+    <string name="dialog_tracking_stopped_message">시스템이 백그라운드에서 앱을 종료시켰습니다. 안정적인 수면 분석을 위해 배터리 최적화를 \"제한 없음\"으로 설정해주세요.</string>
+    <string name="dialog_action_settings">설정하기</string>
+    <string name="dialog_action_close">닫기</string>
 </resources>
