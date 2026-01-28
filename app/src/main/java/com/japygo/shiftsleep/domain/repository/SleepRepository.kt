@@ -11,6 +11,8 @@ interface SleepRepository {
     suspend fun saveSession(
         startTime: LocalDateTime, 
         endTime: LocalDateTime, 
-        logs: List<SleepLogEntity>
+        logs: List<SleepLogEntity>,
+        snoringMinutes: Int = 0,
+        noiseEvents: Int = 0
     ): Long
 }

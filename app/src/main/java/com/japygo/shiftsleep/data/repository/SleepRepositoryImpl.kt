@@ -30,7 +30,9 @@ class SleepRepositoryImpl @Inject constructor(
     override suspend fun saveSession(
         startTime: LocalDateTime,
         endTime: LocalDateTime,
-        logs: List<SleepLogEntity>
+        logs: List<SleepLogEntity>,
+        snoringMinutes: Int,
+        noiseEvents: Int
     ): Long {
         val durationMinutes = ChronoUnit.MINUTES.between(startTime, endTime)
         
@@ -50,58 +52,107 @@ class SleepRepositoryImpl @Inject constructor(
         val targetWindow = SleepTargetCalculator.calculateTargetSleepWindow(workType, scheduleDate)
         val targetDurationMinutes = ChronoUnit.MINUTES.between(targetWindow.start, targetWindow.endInclusive)
         
-        val score = calculateSleepScore(durationMinutes, targetDurationMinutes, logs)
+        val scoreResult = calculateSleepScore(durationMinutes, targetDurationMinutes, logs, snoringMinutes, noiseEvents)
         
-        val session = SleepSessionEntity(
+        val entity = SleepSessionEntity(
             startTime = startTime,
             endTime = endTime,
-            sleepScore = score,
-            durationMinutes = durationMinutes
+            sleepScore = scoreResult.total,
+            durationMinutes = durationMinutes,
+            snoringMinutes = snoringMinutes,
+            noiseEvents = noiseEvents,
+            scoreQuantity = scoreResult.qty,
+            scoreEfficiency = scoreResult.eff,
+            scoreDeep = scoreResult.deep,
+            scoreContinuity = scoreResult.cont,
+            scorePenalty = scoreResult.penalty
         )
         // insertSessionWithLogs handles 'copy(sessionId = ...)' logic inside transaction.
-        sleepDao.insertSessionWithLogs(session, logs)
+        sleepDao.insertSessionWithLogs(entity, logs)
         return 0 // Dao doesn't return ID from transaction easily
     }
 
     private fun calculateSleepScore(
         actualDurationMinutes: Long, 
         targetDurationMinutes: Long, 
-        logs: List<SleepLogEntity>
-    ): Int {
-        var score = 100
+        logs: List<SleepLogEntity>,
+        snoringMinutes: Int,
+        noiseEvents: Int
+    ): ScoreResult {
+        // 1. Pre-process logs into minute-by-minute activity
+        val movementMap = mutableMapOf<Long, Float>()
+        logs.filter { it.type == LogType.MOVEMENT }.forEach { log ->
+            val offset = ChronoUnit.MINUTES.between(logs.firstOrNull()?.timestamp ?: log.timestamp, log.timestamp)
+            val currentMax = movementMap.getOrDefault(offset, 0f)
+            if (log.value > currentMax) movementMap[offset] = log.value
+        }
+
+        // 2. Classify Sleep Stages
+        var deepMinutes = 0
+        var awakeMinutes = 0
+        var wakeUpCount = 0
+        var isAwake = false
         
-        // 1. Duration Penalty (50 pts max weight usually, here simplified penalty model)
-        // Standard: 50pts for Quantity.
-        // Let's adopt PRD's formula-ish: 
-        // Score = (Qty 50) + (Eff 20) + (Deep 20) + (Cont 10) - Penalty
-        // Since we don't have Efficiency/Deep/Continuity fully tracked yet (just logs),
-        // we keep the simplified penalty model but adjust it to be consistent with the 8h target.
+        for (i in 0 until actualDurationMinutes) {
+            val movement = movementMap.getOrDefault(i, 0f)
+            if (movement > 1.5f) {
+                awakeMinutes++
+                if (!isAwake) { wakeUpCount++; isAwake = true }
+            } else if (movement > 0.8f) {
+                isAwake = false
+            } else {
+                deepMinutes++
+                isAwake = false
+            }
+        }
+        val sleepMinutes = actualDurationMinutes - awakeMinutes
+
+        // ① Quantity (50pts)
+        val scoreQty = if (targetDurationMinutes > 0) {
+            val ratio = sleepMinutes.toFloat() / targetDurationMinutes
+            (ratio * 50).coerceAtMost(50f).toInt()
+        } else 50
         
-        val ratio = actualDurationMinutes.toFloat() / targetDurationMinutes
-        // If < 100%, deduct. 
-        if (ratio < 1.0f) {
-            // E.g. 6h / 8h = 0.75.   Missing 25%.
-            // Deduct proportional to missing amount?
-            // If we assume baseline 100, and Quantity is worth 50.
-            // Missing 100% of sleep = -50? 
-            // Lets stick to previous simple logic: difference in hours.
-            
-            // Previous: if < 300 (5h), -20.
-            // New: proportional deduction.
-            val missingMinutes = targetDurationMinutes - actualDurationMinutes
-            val penalty = (missingMinutes / 60) * 10 // -10 pts per missing hour
-            score -= penalty.toInt()
+        // ② Efficiency (20pts)
+        val efficiency = if (actualDurationMinutes > 0) sleepMinutes.toFloat() / actualDurationMinutes else 1f
+        val scoreEff = when {
+            efficiency >= 0.85 -> 20f
+            efficiency >= 0.70 -> (efficiency / 0.85 * 20)
+            else -> (efficiency / 0.70 * 10)
+        }.toInt()
+        
+        // ③ Deep Sleep (20pts)
+        val deepRatio = if (sleepMinutes > 0) deepMinutes.toFloat() / sleepMinutes else 0f
+        val scoreDeep = when {
+            deepRatio in 0.13..0.23 -> 20f
+            deepRatio > 0.23 -> (20f - (deepRatio - 0.23) * 50).coerceAtLeast(15.0).toFloat()
+            deepRatio >= 0.10 -> (deepRatio / 0.13 * 20).toFloat()
+            else -> (deepRatio / 0.10 * 10).toFloat()
+        }.toInt()
+        
+        // ④ Continuity (10pts)
+        val scoreCont = when {
+            wakeUpCount <= 1 -> 10
+            wakeUpCount == 2 -> 7
+            wakeUpCount == 3 -> 4
+            else -> 0
         }
         
-        // 2. Fragmented Sleep / Noise Penalty
-        val noiseEvents = logs.count { it.type == LogType.AUDIO && it.label == "Snoring" }
-        // Deduct 1 point per snoring event (capped at 30)
-        score -= (noiseEvents * 1).coerceAtMost(30)
+        // ⑤ Penalty
+        val snoringPenalty = when {
+            snoringMinutes < 30 -> 0f
+            snoringMinutes < 60 -> 3f
+            snoringMinutes < 120 -> 6f
+            else -> 10f
+        }
+        val noisePenalty = (noiseEvents * 0.5f).coerceAtMost(5f)
+        val scorePenalty = (snoringPenalty + noisePenalty).toInt()
         
-        // 3. Movement Penalty
-        val meaningfulMovements = logs.count { it.type == LogType.MOVEMENT && it.value > 1.2f } // 1.2G threshold example
-        score -= (meaningfulMovements * 2).coerceAtMost(30)
-        
-        return max(0, score)
+        return ScoreResult(scoreQty, scoreEff, scoreDeep, scoreCont, scorePenalty)
     }
+
+    data class ScoreResult(
+        val qty: Int, val eff: Int, val deep: Int, val cont: Int, val penalty: Int, 
+        val total: Int = max(0, qty + eff + deep + cont - penalty)
+    )
 }

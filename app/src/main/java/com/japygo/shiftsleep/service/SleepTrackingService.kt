@@ -97,42 +97,49 @@ class SleepTrackingService : Service() {
         return START_STICKY
     }
 
+    // AI Metrics
+    private var accumulatedSnoringMinutes: Int = 0
+    private var accumulatedNoiseEvents: Int = 0
+    private var currentMinuteSnoreDetected: Boolean = false // Flag to avoid double counting per minute
+    private var minuteTrackerTime: Long = 0L
+
+    // ... (existing code)
+
     private fun startTracking() {
         if (_isTracking.value) return
         
         startForegroundService()
         _isTracking.value = true
         sessionStartTime = LocalDateTime.now()
-        isAlarmTriggered = false // Reset alarm state
+        isAlarmTriggered = false
         sleepLogs.clear()
+        
+        accumulatedSnoringMinutes = 0
+        accumulatedNoiseEvents = 0
+        minuteTrackerTime = System.currentTimeMillis()
         
         accelerometerManager.start()
         
         serviceScope.launch {
             accelerometerManager.movementFlow.collect { magnitude ->
-                // Smart Alarm Logic
+                // ... (Smart Alarm Logic) ...
                 if (isSmartAlarmEnabled && !isAlarmTriggered) {
-                    val now = LocalDateTime.now()
-                    val target = targetWakeUpTime
-                    
-                    if (target != null) {
-                        // Check if within window
-                        val windowStart = target.minusMinutes(smartAlarmWindowMinutes)
-                        val inWindow = now.isAfter(windowStart) && now.isBefore(target)
-                        val isOverdue = now.isAfter(target)
-                        
-                        // Condition 1: In window + Light Sleep (Movement)
-                        // Condition 2: Overdue (Fail-safe)
-                        if ((inWindow && magnitude > 1.2f) || isOverdue) {
-                            triggerAlarm()
-                        }
-                    }
+                     val now = LocalDateTime.now()
+                     val target = targetWakeUpTime
+                     if (target != null) {
+                         val windowStart = target.minusMinutes(smartAlarmWindowMinutes)
+                         val inWindow = now.isAfter(windowStart) && now.isBefore(target)
+                         val isOverdue = now.isAfter(target)
+                         if ((inWindow && magnitude > 1.2f) || isOverdue) {
+                             triggerAlarm()
+                         }
+                     }
                 }
 
                 if (magnitude > 1.2f) { 
                     sleepLogs.add(
                         com.japygo.shiftsleep.data.local.entity.SleepLogEntity(
-                            sessionId = 0, // Set on insert
+                            sessionId = 0,
                             timestamp = LocalDateTime.now(),
                             type = com.japygo.shiftsleep.data.local.entity.LogType.MOVEMENT,
                             value = magnitude
@@ -148,22 +155,41 @@ class SleepTrackingService : Service() {
                 _currentDecibel.value = db
                 
                 serviceScope.launch {
-                    val result = sleepClassifier.classify(buffer)
-                    // Log significant events
-                    if (result != "Analyzing..." && result != "No Model" && result != "Silence") {
-                        // For MVP, if it isn't generic silence/background, log it.
-                        // Ideally strictly "Snoring", "Coughing" etc.
-                        if (db > 40 || result == "Snoring") {
+                    val result = sleepClassifier.classify(buffer) // Returns ClassificationResult
+                    
+                    // Logic to accumulate minutes
+                    // We receive buffers every ~1 second (depending on buffer size).
+                    // If we detect snoring in this second, we mark this minute as "Snoring".
+                    // (Simplified logic: consecutive detections > some threshold? Or just any?)
+                    // Let's say if we detect snoring, we assume the user is snoring for this brief period.
+                    
+                    if (result.isSnoring) {
+                        currentMinuteSnoreDetected = true
+                        
+                        // Log event if significant
+                        if (db > 40) { // Threshold for notable snoring
                              sleepLogs.add(
                                 com.japygo.shiftsleep.data.local.entity.SleepLogEntity(
                                     sessionId = 0,
                                     timestamp = LocalDateTime.now(),
                                     type = com.japygo.shiftsleep.data.local.entity.LogType.AUDIO,
                                     value = db,
-                                    label = result
+                                    label = "Snoring: ${result.topLabel}"
                                 )
                             )
                         }
+                    } else if (result.isNoise && db > 50) {
+                        accumulatedNoiseEvents++
+                    }
+
+                    // Simple 1-minute bucket tracking
+                    val now = System.currentTimeMillis()
+                    if (now - minuteTrackerTime > 60000) {
+                        if (currentMinuteSnoreDetected) {
+                            accumulatedSnoringMinutes++
+                            currentMinuteSnoreDetected = false
+                        }
+                        minuteTrackerTime = now
                     }
                 }
             }
@@ -184,7 +210,13 @@ class SleepTrackingService : Service() {
         
         serviceScope.launch {
             val logsToSave = sleepLogs.toList()
-            sleepRepository.saveSession(startTime, endTime, logsToSave)
+            sleepRepository.saveSession(
+                startTime, 
+                endTime, 
+                logsToSave, 
+                accumulatedSnoringMinutes, 
+                accumulatedNoiseEvents
+            )
         }
     }
 
