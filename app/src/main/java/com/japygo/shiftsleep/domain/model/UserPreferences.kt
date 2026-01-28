@@ -1,0 +1,13 @@
+package com.japygo.shiftsleep.domain.model
+
+data class UserPreferences(
+    val isOnboardingCompleted: Boolean = false,
+    val isSleepTrackingActive: Boolean = false,
+    val trackingFailureOccurred: Boolean = false,
+    val lastNapTimestamp: Long = 0L,
+    
+    // New settings
+    val caffeineNotiEnabled: Boolean = true,
+    val photoNotiEnabled: Boolean = true,
+    val preferredNapDuration: Int = 30 // 15, 30, 90
+)

@@ -54,4 +54,12 @@ class ScheduleRepositoryImpl @Inject constructor(
     override suspend fun getWorkTypeById(id: Long): WorkTypeEntity? {
         return workTypeDao.getWorkTypeById(id)
     }
+
+    override suspend fun updateScheduleTimes(
+        date: LocalDate,
+        targetBedtime: java.time.LocalDateTime?,
+        targetWaketime: java.time.LocalDateTime?
+    ) {
+        scheduleDao.updateTargetTimes(date.format(dateFormatter), targetBedtime, targetWaketime)
+    }
 }

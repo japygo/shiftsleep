@@ -15,4 +15,5 @@ interface ScheduleRepository {
     suspend fun deleteSchedule(date: LocalDate)
     suspend fun getScheduleByDate(date: LocalDate): ScheduleEntity?
     suspend fun getWorkTypeById(id: Long): WorkTypeEntity?
+    suspend fun updateScheduleTimes(date: LocalDate, targetBedtime: java.time.LocalDateTime?, targetWaketime: java.time.LocalDateTime?)
 }

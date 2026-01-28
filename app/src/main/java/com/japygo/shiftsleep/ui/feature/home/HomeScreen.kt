@@ -11,6 +11,8 @@ import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -34,6 +36,8 @@ import androidx.compose.ui.res.stringResource
 import com.japygo.shiftsleep.R
 import android.provider.AlarmClock
 import com.japygo.shiftsleep.domain.model.NapPrescription
+import com.japygo.shiftsleep.domain.model.SWSDType
+import com.japygo.shiftsleep.domain.model.SleepAdjustment
 import com.japygo.shiftsleep.domain.model.AdjustmentType
 import com.japygo.shiftsleep.domain.model.AdjustmentReason
 import com.japygo.shiftsleep.domain.model.NapReason
@@ -42,10 +46,12 @@ import com.japygo.shiftsleep.domain.model.LightTherapyAdvice
 import com.japygo.shiftsleep.domain.model.LightTherapyType
 import com.japygo.shiftsleep.domain.model.LightTherapyTiming
 import com.japygo.shiftsleep.domain.model.LightTherapyReason
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onNavigateToSleep: () -> Unit,
     onNavigateToSchedule: () -> Unit,
+    onNavigateToSettings: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -76,7 +82,31 @@ fun HomeScreen(
         )
     }
 
-    Scaffold { paddingValues ->
+    Scaffold(
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { 
+                    Text(
+                        stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                actions = {
+                    IconButton(onClick = onNavigateToSettings) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Settings",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = Color.Transparent
+                )
+            )
+        }
+    ) { paddingValues ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -193,6 +223,13 @@ fun HomeContent(
         item {
             state.caffeineLimitTime?.let { limitTime ->
                 CaffeineStatusCard(limitTime)
+            }
+        }
+
+        // 2.8 SWSD Warning (Long-term Trend)
+        item {
+            if (state.swsdType != SWSDType.NONE) {
+                SWSDWarningCard(state.swsdType)
             }
         }
 
@@ -618,3 +655,58 @@ fun CaffeineStatusCard(limitTime: java.time.LocalDateTime) {
     }
 }
 
+
+@Composable
+fun SWSDWarningCard(type: SWSDType) {
+    if (type == SWSDType.NONE) return
+
+    val (containerColor, contentColor, titleRes, msgRes) = when (type) {
+        SWSDType.HIGH_RISK -> Quadruple(
+            MaterialTheme.colorScheme.errorContainer,
+            MaterialTheme.colorScheme.onErrorContainer,
+            R.string.swsd_title_high,
+            R.string.swsd_msg_high
+        )
+        SWSDType.MEDIUM_RISK -> Quadruple(
+            MaterialTheme.colorScheme.tertiaryContainer,
+            MaterialTheme.colorScheme.onTertiaryContainer,
+            R.string.swsd_title_medium,
+            R.string.swsd_msg_medium
+        )
+        else -> return
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = containerColor
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.Warning,
+                    contentDescription = null,
+                    tint = contentColor
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(titleRes),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = contentColor
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = stringResource(msgRes),
+                style = MaterialTheme.typography.bodyMedium,
+                color = contentColor
+            )
+        }
+    }
+}
+
+data class Quadruple<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)

@@ -12,6 +12,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.japygo.shiftsleep.ui.theme.ShiftSleepTheme
+import com.japygo.shiftsleep.ui.feature.settings.SettingsScreen
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import dagger.hilt.android.AndroidEntryPoint
@@ -51,6 +52,16 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onNavigateToSchedule = {
                                         navController.navigate("schedule")
+                                    },
+                                    onNavigateToSettings = {
+                                        navController.navigate("settings")
+                                    }
+                                )
+                            }
+                            composable("settings") {
+                                SettingsScreen(
+                                    onNavigateBack = {
+                                        navController.popBackStack()
                                     }
                                 )
                             }

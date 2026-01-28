@@ -20,4 +20,7 @@ interface ScheduleDao {
 
     @Query("SELECT * FROM schedules WHERE date = :date")
     suspend fun getScheduleByDate(date: String): ScheduleEntity?
+
+    @Query("UPDATE schedules SET targetBedtime = :bedtime, targetWaketime = :waketime WHERE date = :date")
+    suspend fun updateTargetTimes(date: String, bedtime: java.time.LocalDateTime?, waketime: java.time.LocalDateTime?)
 }

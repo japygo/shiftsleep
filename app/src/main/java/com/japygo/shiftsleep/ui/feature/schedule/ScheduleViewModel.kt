@@ -8,6 +8,7 @@ import com.japygo.shiftsleep.domain.usecase.schedule.GetSchedulesUseCase
 import com.japygo.shiftsleep.domain.usecase.schedule.GetWorkTypesUseCase
 import com.japygo.shiftsleep.domain.usecase.schedule.InitializeDefaultWorkTypesUseCase
 import com.japygo.shiftsleep.domain.usecase.schedule.SaveScheduleUseCase
+import com.japygo.shiftsleep.domain.usecase.schedule.UpdateScheduleTimesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,6 +26,7 @@ class ScheduleViewModel @Inject constructor(
     private val getWorkTypesUseCase: GetWorkTypesUseCase,
     private val getSchedulesUseCase: GetSchedulesUseCase,
     private val saveScheduleUseCase: SaveScheduleUseCase,
+    private val updateScheduleTimesUseCase: UpdateScheduleTimesUseCase,
     private val initializeDefaultWorkTypesUseCase: InitializeDefaultWorkTypesUseCase
 ) : ViewModel() {
 
@@ -82,6 +84,13 @@ class ScheduleViewModel @Inject constructor(
                 workTypeColor = workType.color
             )
             saveScheduleUseCase(schedule)
+        }
+    }
+
+    fun updateTargetTimes(bedtime: java.time.LocalDateTime?, waketime: java.time.LocalDateTime?) {
+        val date = _selectedDate.value
+        viewModelScope.launch {
+            updateScheduleTimesUseCase(date, bedtime, waketime)
         }
     }
 }

@@ -26,16 +26,26 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.japygo.shiftsleep.R
+import com.japygo.shiftsleep.data.local.entity.WorkTypeEntity
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import com.japygo.shiftsleep.ui.feature.onboarding.OnboardingViewModel
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.lazy.items
 
 @Composable
 fun OnboardingScreen(
     viewModel: OnboardingViewModel = hiltViewModel(),
     onOnboardingFinished: () -> Unit
 ) {
-    val pagerState = androidx.compose.foundation.pager.rememberPagerState(pageCount = { 2 })
+    val pagerState = androidx.compose.foundation.pager.rememberPagerState(pageCount = { 3 })
     val scope = rememberCoroutineScope()
     var permissionsGranted by remember { mutableStateOf(false) }
+    val workTypes by viewModel.workTypes.collectAsState()
+    val initialSchedules = remember { mutableStateOf(mapOf<LocalDate, WorkTypeEntity>()) }
 
     Column(
         modifier = Modifier
@@ -51,6 +61,10 @@ fun OnboardingScreen(
             when (page) {
                 0 -> WelcomePage()
                 1 -> PermissionsPage(onPermissionsGranted = { permissionsGranted = true })
+                2 -> ScheduleInputPage(
+                    workTypes = workTypes,
+                    onSchedulesChanged = { initialSchedules.value = it }
+                )
             }
         }
 
@@ -65,7 +79,7 @@ fun OnboardingScreen(
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                repeat(2) { iteration ->
+                repeat(3) { iteration ->
                     val color = if (pagerState.currentPage == iteration) MaterialTheme.colorScheme.primary else Color.Gray
                     Box(
                         modifier = Modifier
@@ -77,16 +91,24 @@ fun OnboardingScreen(
 
             Button(
                 onClick = {
-                    if (pagerState.currentPage == 0) {
-                        scope.launch { pagerState.animateScrollToPage(1) }
-                    } else {
-                        viewModel.completeOnboarding()
-                        onOnboardingFinished()
+                    when (pagerState.currentPage) {
+                        0 -> scope.launch { pagerState.animateScrollToPage(1) }
+                        1 -> scope.launch { pagerState.animateScrollToPage(2) }
+                        2 -> {
+                            viewModel.saveInitialSchedules(initialSchedules.value)
+                            viewModel.completeOnboarding()
+                            onOnboardingFinished()
+                        }
                     }
                 },
-                enabled = pagerState.currentPage == 0 || permissionsGranted
+                enabled = when (pagerState.currentPage) {
+                    0 -> true
+                    1 -> permissionsGranted
+                    2 -> initialSchedules.value.size >= 1 // At least today scheduled
+                    else -> false
+                }
             ) {
-                Text(text = if (pagerState.currentPage == 0) stringResource(R.string.onboarding_next) else stringResource(R.string.onboarding_start))
+                Text(text = if (pagerState.currentPage < 2) stringResource(R.string.onboarding_next) else stringResource(R.string.onboarding_start))
             }
         }
     }
@@ -188,6 +210,68 @@ fun PermissionsPage(onPermissionsGranted: () -> Unit) {
             launcher.launch(permissions.toTypedArray())
         }) {
             Text(stringResource(R.string.onboarding_grant_permission))
+        }
+    }
+}
+
+@Composable
+fun ScheduleInputPage(
+    workTypes: List<WorkTypeEntity>,
+    onSchedulesChanged: (Map<LocalDate, WorkTypeEntity>) -> Unit
+) {
+    var selectedSchedules by remember { mutableStateOf(mapOf<LocalDate, WorkTypeEntity>()) }
+    val today = LocalDate.now()
+    val dates = listOf(today, today.plusDays(1), today.plusDays(2))
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = stringResource(R.string.onboarding_schedule_title),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = stringResource(R.string.onboarding_schedule_desc),
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.bodyLarge
+        )
+        
+        Spacer(modifier = Modifier.height(32.dp))
+
+        dates.forEach { date ->
+            val dateLabel = date.format(DateTimeFormatter.ofPattern("M/d (E)", Locale.getDefault()))
+            val selectedWorkType = selectedSchedules[date]
+
+            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                Text(
+                    text = dateLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                androidx.compose.foundation.lazy.LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(workTypes) { workType ->
+                        val isSelected = selectedWorkType == workType
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = {
+                                val newSchedules = selectedSchedules.toMutableMap()
+                                if (isSelected) newSchedules.remove(date) else newSchedules[date] = workType
+                                selectedSchedules = newSchedules
+                                onSchedulesChanged(newSchedules)
+                            },
+                            label = { Text("${workType.icon} ${workType.name}") }
+                        )
+                    }
+                }
+            }
         }
     }
 }

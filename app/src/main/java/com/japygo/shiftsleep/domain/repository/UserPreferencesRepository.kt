@@ -19,4 +19,12 @@ interface UserPreferencesRepository {
     // Nap Tracking
     val lastNapTimestamp: Flow<Long>
     suspend fun setLastNapTimestamp(timestamp: Long)
+
+    // Combined Preferences
+    fun getUserPreferences(): Flow<com.japygo.shiftsleep.domain.model.UserPreferences>
+
+    // Settings Updates
+    suspend fun setCaffeineNotiEnabled(enabled: Boolean)
+    suspend fun setPhotoNotiEnabled(enabled: Boolean)
+    suspend fun setPreferredNapDuration(duration: Int)
 }

@@ -15,6 +15,8 @@ import com.japygo.shiftsleep.domain.model.AdjustmentType
 import com.japygo.shiftsleep.domain.util.SleepTargetCalculator
 import com.japygo.shiftsleep.domain.usecase.LightTherapyUseCase
 import com.japygo.shiftsleep.domain.model.LightTherapyAdvice
+import com.japygo.shiftsleep.domain.model.SWSDType
+import com.japygo.shiftsleep.domain.usecase.CheckSWSDUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,7 +37,8 @@ class HomeViewModel @Inject constructor(
     private val mainSleepAdjustmentUseCase: MainSleepAdjustmentUseCase,
     private val lightTherapyUseCase: LightTherapyUseCase,
     private val alarmScheduler: com.japygo.shiftsleep.domain.util.AlarmScheduler,
-    private val userPreferencesRepository: com.japygo.shiftsleep.domain.repository.UserPreferencesRepository
+    private val userPreferencesRepository: com.japygo.shiftsleep.domain.repository.UserPreferencesRepository,
+    private val checkSWSDUseCase: CheckSWSDUseCase
 ) : ViewModel() {
 
     val trackingFailureOccurred = userPreferencesRepository.trackingFailureOccurred
@@ -140,6 +143,8 @@ class HomeViewModel @Inject constructor(
                     else -> SleepWarningStatus.None
                 }
 
+                val swsdType = checkSWSDUseCase(sessions)
+
                 _uiState.value = HomeUiState.Success(
                     energyLevel = energyLevel,
                     lastSleepSession = lastSession,
@@ -149,7 +154,8 @@ class HomeViewModel @Inject constructor(
                     sleepAdjustment = sleepAdjustment,
                     lightTherapyAdvice = lightTherapyAdvice,
                     caffeineLimitTime = caffeineLimitTime,
-                    sleepWarningStatus = sleepWarningStatus
+                    sleepWarningStatus = sleepWarningStatus,
+                    swsdType = swsdType
                 )
             }
         }
@@ -192,7 +198,8 @@ sealed interface HomeUiState {
         val sleepAdjustment: SleepAdjustment? = null,
         val lightTherapyAdvice: LightTherapyAdvice? = null,
         val caffeineLimitTime: LocalDateTime? = null,
-        val sleepWarningStatus: SleepWarningStatus = SleepWarningStatus.None
+        val sleepWarningStatus: SleepWarningStatus = SleepWarningStatus.None,
+        val swsdType: SWSDType = SWSDType.NONE
     ) : HomeUiState
 }
 

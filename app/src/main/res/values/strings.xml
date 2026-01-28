@@ -106,4 +106,50 @@
     <!-- Sleep Warning -->
     <string name="warning_insufficient_sleep">⚠️ 수면 부족 위험 (&lt;7h)</string>
     <string name="warning_excessive_sleep">⚠️ 수면 과다 주의 (&gt;10h)</string>
+
+    <!-- SWSD Warnings -->
+    <string name="swsd_title_high">⚠️ 교대 근무 수면 장애(SWSD) 위험</string>
+    <string name="swsd_msg_high">최근 수면의 질이 지속적으로 낮습니다. 만성 피로와 불면증이 의심된다면 전문가 상담을 권장합니다.</string>
+    
+    <string name="swsd_title_medium">주의: 수면 효율 저하</string>
+    <string name="swsd_msg_medium">최근 수면 점수가 낮습니다. 근무 스케줄 조정이나 수면 환경 개선이 필요합니다.</string>
+
+    <!-- Sleep Analysis Report -->
+    <string name="analysis_title">수면 세밀 분석</string>
+    <string name="analysis_score_label">수면 점수</string>
+    <string name="analysis_grade_good">매우 좋음</string>
+    <string name="analysis_grade_fair">보통</string>
+    <string name="analysis_grade_poor">부족함</string>
+    <string name="analysis_stat_duration">수면 시간</string>
+    <string name="analysis_stat_efficiency">수면 효율</string>
+    <string name="analysis_stat_deep">깊은 잠</string>
+    <string name="analysis_stat_snoring">코골이</string>
+    <string name="analysis_stat_noise">주변 소음</string>
+    <string name="analysis_timeline_label">수면 타임라인</string>
+    <string name="analysis_stage_light">얕은 잠</string>
+    <string name="analysis_stage_deep">깊은 잠</string>
+    <string name="analysis_stage_snore">코골이</string>
+    <string name="analysis_done">확인</string>
+
+    <!-- Schedule Adjustment -->
+    <string name="schedule_target_sleep_title">권고 수면 시간</string>
+    <string name="schedule_adjust_button">시간 수정</string>
+    <string name="schedule_dialog_title">수면 시간 직접 수정</string>
+    <string name="schedule_bedtime_label">취침 시간</string>
+    <string name="schedule_waketime_label">기상 시간</string>
+    <string name="schedule_save">저장</string>
+
+    <!-- Onboarding Step 3 -->
+    <string name="onboarding_schedule_title">다가오는 근무 스케줄</string>
+    <string name="onboarding_schedule_desc">처음 3일간의 근무 시간을 선택해주세요. 수면 가이드를 생성하는 데 필요합니다.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">설정</string>
+    <string name="settings_notification_title">알림 설정</string>
+    <string name="settings_caffeine_noti">카페인 섭취 금지 알림</string>
+    <string name="settings_photo_noti">광조사 가이드 알림</string>
+    <string name="settings_nap_title">맞춤형 낮잠 추천</string>
+    <string name="settings_nap_15">마이크로 낮잠 (15분)</string>
+    <string name="settings_nap_30">파워 낮잠 (30분)</string>
+    <string name="settings_nap_90">풀 사이클 낮잠 (90분)</string>
 </resources>

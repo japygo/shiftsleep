@@ -1,6 +1,7 @@
 package com.japygo.shiftsleep.ui.feature.schedule
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -23,13 +24,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.japygo.shiftsleep.R
+import com.japygo.shiftsleep.data.local.entity.ScheduleEntity
 import com.japygo.shiftsleep.data.local.entity.WorkTypeEntity
 import com.japygo.shiftsleep.ui.theme.LavenderPrimary
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
 import java.util.Locale
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScheduleScreen(
     viewModel: ScheduleViewModel = hiltViewModel(),
@@ -38,6 +44,8 @@ fun ScheduleScreen(
     val selectedDate by viewModel.selectedDate.collectAsState()
     val workTypes by viewModel.workTypes.collectAsState()
     val schedules by viewModel.allSchedules.collectAsState()
+
+    var showBottomSheet by remember { mutableStateOf(false) }
 
     // Filter schedules for the simplified calendar view
     fun getWorkTypeForDate(date: LocalDate): String? {
@@ -60,7 +68,7 @@ fun ScheduleScreen(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
-                Text(stringResource(R.string.sleep_mode_title)) // Reuse "Sleep Mode" string
+                Text(stringResource(R.string.sleep_mode_title))
             }
         }
     ) { paddingValues ->
@@ -78,7 +86,7 @@ fun ScheduleScreen(
                 modifier = Modifier.padding(bottom = 24.dp)
             )
 
-            // Simple Calendar View
+            // 1. Simple Calendar View
             CalendarView(
                 selectedDate = selectedDate,
                 onDateSelected = { viewModel.onDateSelected(it) },
@@ -88,7 +96,7 @@ fun ScheduleScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // Date Display
+            // 2. Date Display
             val dateText = selectedDate.format(DateTimeFormatter.ofPattern("M/d (E)", Locale.getDefault()))
             
             Text(
@@ -98,6 +106,7 @@ fun ScheduleScreen(
                 modifier = Modifier.padding(bottom = 16.dp)
             )
 
+            // 3. Select Work Type
             Text(
                 text = stringResource(R.string.select_work_type_title),
                 style = MaterialTheme.typography.labelLarge,
@@ -111,11 +120,200 @@ fun ScheduleScreen(
                 items(workTypes) { workType ->
                     WorkTypeItem(
                         workType = workType,
+                        isSelected = schedules.any { it.date == selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE) && it.workTypeId == workType.id },
                         onClick = { viewModel.onWorkTypeSelected(workType) }
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            // 4. Target Sleep Detail & Adjustment
+            val currentSchedule = schedules.find { it.date == selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE) }
+            if (currentSchedule != null) {
+                TargetSleepCard(
+                    schedule = currentSchedule,
+                    onAdjustClick = { showBottomSheet = true }
+                )
+            }
         }
+    }
+    
+    val currentSchedule = schedules.find { it.date == selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE) }
+    if (showBottomSheet && currentSchedule != null) {
+        TimeAdjustmentBottomSheet(
+            onDismiss = { showBottomSheet = false },
+            onSave = { bedtime, waketime ->
+                viewModel.updateTargetTimes(bedtime, waketime)
+                showBottomSheet = false
+            },
+            initialBedtime = currentSchedule.targetBedtime ?: selectedDate.atTime(0, 0),
+            initialWaketime = currentSchedule.targetWaketime ?: selectedDate.atTime(8, 0)
+        )
+    }
+}
+
+@Composable
+fun TargetSleepCard(
+    schedule: ScheduleEntity,
+    onAdjustClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f))
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.schedule_target_sleep_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                IconButton(onClick = onAdjustClick) {
+                    Icon(Icons.Default.Edit, contentDescription = "Adjust")
+                }
+            }
+            
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(text = stringResource(R.string.schedule_bedtime_label), style = MaterialTheme.typography.labelSmall)
+                    Text(
+                        text = schedule.targetBedtime?.format(DateTimeFormatter.ofPattern("HH:mm")) ?: "--:--",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Text(text = "→", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 16.dp))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(text = stringResource(R.string.schedule_waketime_label), style = MaterialTheme.typography.labelSmall)
+                    Text(
+                        text = schedule.targetWaketime?.format(DateTimeFormatter.ofPattern("HH:mm")) ?: "--:--",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TimeAdjustmentBottomSheet(
+    onDismiss: () -> Unit,
+    onSave: (LocalDateTime, LocalDateTime) -> Unit,
+    initialBedtime: LocalDateTime,
+    initialWaketime: LocalDateTime
+) {
+    val sheetState = rememberModalBottomSheetState()
+    var selectedBedtime by remember { mutableStateOf(initialBedtime.toLocalTime()) }
+    var selectedWaketime by remember { mutableStateOf(initialWaketime.toLocalTime()) }
+    
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+                .padding(bottom = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(24.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.schedule_dialog_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+
+            TimeInputRow(
+                label = stringResource(R.string.schedule_bedtime_label),
+                time = selectedBedtime,
+                onTimeChange = { selectedBedtime = it }
+            )
+            
+            TimeInputRow(
+                label = stringResource(R.string.schedule_waketime_label),
+                time = selectedWaketime,
+                onTimeChange = { selectedWaketime = it }
+            )
+
+            Button(
+                onClick = { 
+                    val bedtime = initialBedtime.toLocalDate().atTime(selectedBedtime)
+                    var waketime = initialBedtime.toLocalDate().atTime(selectedWaketime)
+                    if (waketime.isBefore(bedtime)) {
+                        waketime = waketime.plusDays(1)
+                    }
+                    onSave(bedtime, waketime)
+                },
+                modifier = Modifier.fillMaxWidth().height(56.dp)
+            ) {
+                Text(stringResource(R.string.schedule_save))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TimeInputRow(label: String, time: LocalTime, onTimeChange: (LocalTime) -> Unit) {
+    var showPicker by remember { mutableStateOf(false) }
+    
+    if (showPicker) {
+        val timePickerState = rememberTimePickerState(
+            initialHour = time.hour,
+            initialMinute = time.minute,
+            is24Hour = true
+        )
+        AlertDialog(
+            onDismissRequest = { showPicker = false },
+            confirmButton = {
+                TextButton(onClick = { 
+                    onTimeChange(LocalTime.of(timePickerState.hour, timePickerState.minute))
+                    showPicker = false
+                }) {
+                    Text("OK")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPicker = false }) {
+                    Text("Cancel")
+                }
+            },
+            text = {
+                TimePicker(state = timePickerState)
+            }
+        )
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable { showPicker = true }
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text = label, style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = time.format(DateTimeFormatter.ofPattern("HH:mm")),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
     }
 }
 
@@ -128,26 +326,16 @@ fun CalendarView(
 ) {
     val firstDayOfMonth = selectedDate.withDayOfMonth(1)
     val lastDayOfMonth = selectedDate.withDayOfMonth(selectedDate.lengthOfMonth())
-    
-    // Days padding at start of month
-    // Modulo 7 to handle if dayOfWeek is 7 (Sun). 7%7 = 0.
-    // If we want Sun start:
-    // Sun=7 -> 0 padding. Mon=1 -> 1 padding.
     val paddingDays = firstDayOfMonth.dayOfWeek.value % 7
 
-    val totalDays = paddingDays + lastDayOfMonth.dayOfMonth
-    
     Column {
-        // Month Header
         Text(
-            text = selectedDate.format(DateTimeFormatter.ofPattern("yyyy. M")), // Internationally safe format
+            text = selectedDate.format(DateTimeFormatter.ofPattern("yyyy. M")),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(bottom = 16.dp),
             textAlign = TextAlign.Center
         )
         
-        // Weekday Headers
-        // Use string array or individual resources
         val weekdays = listOf(
             R.string.day_sun, R.string.day_mon, R.string.day_tue, R.string.day_wed,
             R.string.day_thu, R.string.day_fri, R.string.day_sat
@@ -171,12 +359,10 @@ fun CalendarView(
             columns = GridCells.Fixed(7),
             modifier = Modifier.fillMaxWidth().height(300.dp) 
         ) {
-            // Padding items
             items(paddingDays) {
                 Box(modifier = Modifier.aspectRatio(1f))
             }
             
-            // Day items
             items(lastDayOfMonth.dayOfMonth) { dayOffset ->
                 val day = dayOffset + 1
                 val date = firstDayOfMonth.withDayOfMonth(day)
@@ -202,7 +388,6 @@ fun CalendarView(
                         if (workIcon != null) {
                             Text(text = workIcon, fontSize = 12.sp)
                         } 
-                        // Dot indicator
                         if (workColor != Color.Transparent && workIcon == null) {
                             Box(modifier = Modifier.size(4.dp).background(workColor, CircleShape))
                         }
@@ -216,13 +401,19 @@ fun CalendarView(
 @Composable
 fun WorkTypeItem(
     workType: WorkTypeEntity,
+    isSelected: Boolean = false,
     onClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .width(80.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .background(if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.1f) else MaterialTheme.colorScheme.surfaceVariant)
+            .border(
+                width = 2.dp,
+                color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                shape = RoundedCornerShape(12.dp)
+            )
             .clickable(onClick = onClick)
             .padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally

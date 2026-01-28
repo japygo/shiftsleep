@@ -108,4 +108,50 @@
     <!-- Sleep Warning -->
     <string name="warning_insufficient_sleep">⚠️ Risk of Insufficient Sleep (&lt;7h)</string>
     <string name="warning_excessive_sleep">⚠️ Caution: Excessive Sleep (&gt;10h)</string>
+
+    <!-- SWSD Warnings -->
+    <string name="swsd_title_high">⚠️ Risk of Shift Work Sleep Disorder (SWSD)</string>
+    <string name="swsd_msg_high">Consistent poor sleep detected. If you experience chronic fatigue or insomnia, consider consulting a specialist.</string>
+
+    <string name="swsd_title_medium">Caution: Low Sleep Efficiency</string>
+    <string name="swsd_msg_medium">Recent sleep scores are low. Consider adjusting your schedule or improving sleep environment.</string>
+
+    <!-- Sleep Analysis Report -->
+    <string name="analysis_title">Detailed Sleep Analysis</string>
+    <string name="analysis_score_label">Sleep Score</string>
+    <string name="analysis_grade_good">Excellent</string>
+    <string name="analysis_grade_fair">Fair</string>
+    <string name="analysis_grade_poor">Poor</string>
+    <string name="analysis_stat_duration">Duration</string>
+    <string name="analysis_stat_efficiency">Efficiency</string>
+    <string name="analysis_stat_deep">Deep Sleep</string>
+    <string name="analysis_stat_snoring">Snoring</string>
+    <string name="analysis_stat_noise">Env. Noise</string>
+    <string name="analysis_timeline_label">Sleep Timeline</string>
+    <string name="analysis_stage_light">Light Sleep</string>
+    <string name="analysis_stage_deep">Deep Sleep</string>
+    <string name="analysis_stage_snore">Snoring</string>
+    <string name="analysis_done">Done</string>
+
+    <!-- Schedule Adjustment -->
+    <string name="schedule_target_sleep_title">Recommended Sleep</string>
+    <string name="schedule_adjust_button">Adjust Time</string>
+    <string name="schedule_dialog_title">Manual Sleep Adjustment</string>
+    <string name="schedule_bedtime_label">Bedtime</string>
+    <string name="schedule_waketime_label">Wake-up</string>
+    <string name="schedule_save">Save</string>
+
+    <!-- Onboarding Step 3 -->
+    <string name="onboarding_schedule_title">Upcoming Work Schedule</string>
+    <string name="onboarding_schedule_desc">Please select your work schedule for the next 3 days to generate your sleep guide.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_notification_title">Notification Settings</string>
+    <string name="settings_caffeine_noti">Caffeine Cutoff Alert</string>
+    <string name="settings_photo_noti">Phototherapy Guide Alert</string>
+    <string name="settings_nap_title">Personalized Nap Advice</string>
+    <string name="settings_nap_15">Micro Nap (15m)</string>
+    <string name="settings_nap_30">Power Nap (30m)</string>
+    <string name="settings_nap_90">Full Cycle (90m)</string>
 </resources>
