@@ -42,8 +42,12 @@ object NotificationHelper {
         }
     }
 
-    fun buildAlarmNotification(context: Context): Notification {
-        val fullScreenIntent = Intent(context, AlarmActivity::class.java)
+    fun buildAlarmNotification(context: Context, sound: Boolean, vibration: Boolean): Notification {
+        val fullScreenIntent = Intent(context, AlarmActivity::class.java).apply {
+            putExtra(AlarmActivity.EXTRA_SOUND, sound)
+            putExtra(AlarmActivity.EXTRA_VIBRATION, vibration)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION
+        }
         val fullScreenPendingIntent = PendingIntent.getActivity(
             context,
             0,

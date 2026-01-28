@@ -72,6 +72,8 @@ class SleepTrackingService : Service() {
     private var smartAlarmWindowMinutes: Long = 30
     private var isSmartAlarmEnabled: Boolean = false
     private var isAlarmTriggered: Boolean = false
+    private var isAlarmSoundEnabled: Boolean = true
+    private var isAlarmVibrationEnabled: Boolean = true
 
     companion object {
         const val CHANNEL_ID = "sleep_tracking_channel"
@@ -81,6 +83,8 @@ class SleepTrackingService : Service() {
         
         const val EXTRA_TARGET_TIME = "EXTRA_TARGET_TIME" // ISO String
         const val EXTRA_SMART_WINDOW = "EXTRA_SMART_WINDOW" // Int
+        const val EXTRA_ALARM_SOUND = "EXTRA_ALARM_SOUND" // Boolean
+        const val EXTRA_ALARM_VIBRATION = "EXTRA_ALARM_VIBRATION" // Boolean
 
         private val _isTracking = MutableStateFlow(false)
         val isTracking = _isTracking.asStateFlow()
@@ -105,6 +109,11 @@ class SleepTrackingService : Service() {
                     isSmartAlarmEnabled = true
                 }
                 smartAlarmWindowMinutes = intent.getIntExtra(EXTRA_SMART_WINDOW, 30).toLong()
+                
+                // Alarm Settings
+                isAlarmSoundEnabled = intent.getBooleanExtra(EXTRA_ALARM_SOUND, true)
+                isAlarmVibrationEnabled = intent.getBooleanExtra(EXTRA_ALARM_VIBRATION, true)
+                
                 startTracking()
             }
             ACTION_STOP -> stopTracking()
@@ -355,7 +364,11 @@ class SleepTrackingService : Service() {
     private fun triggerAlarm() {
         isAlarmTriggered = true
         // Trigger generic Notification with Full Screen Intent (High Priority)
-        val notification = com.japygo.shiftsleep.domain.util.NotificationHelper.buildAlarmNotification(this)
+        val notification = com.japygo.shiftsleep.domain.util.NotificationHelper.buildAlarmNotification(
+            this,
+            isAlarmSoundEnabled,
+            isAlarmVibrationEnabled
+        )
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(1002, notification)
     }

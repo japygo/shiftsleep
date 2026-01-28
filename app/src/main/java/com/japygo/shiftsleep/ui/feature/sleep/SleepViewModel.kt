@@ -39,7 +39,7 @@ class SleepViewModel @Inject constructor(
                 }
                 
                 val wakeUpTime = targetWindow?.endInclusive
-                toggleSleepTrackingUseCase(true, wakeUpTime, 30)
+                toggleSleepTrackingUseCase(true, wakeUpTime)
             } else {
                 toggleSleepTrackingUseCase(false)
             }

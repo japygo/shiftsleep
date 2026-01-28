@@ -27,17 +27,63 @@ import androidx.compose.ui.unit.dp
 import com.japygo.shiftsleep.ui.theme.ShiftSleepTheme
 
 class AlarmActivity : ComponentActivity() {
+    private var ringtone: android.media.Ringtone? = null
+    private var vibrator: android.os.Vibrator? = null
+
+    companion object {
+        const val EXTRA_SOUND = "EXTRA_SOUND"
+        const val EXTRA_VIBRATION = "EXTRA_VIBRATION"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         showWhenLockedAndTurnScreenOn()
         super.onCreate(savedInstanceState)
+        
+        val useSound = intent.getBooleanExtra(EXTRA_SOUND, true)
+        val useVibration = intent.getBooleanExtra(EXTRA_VIBRATION, true)
+        
+        startAlarm(useSound, useVibration)
+
         setContent {
             ShiftSleepTheme {
                 AlarmScreen(onDismiss = {
-                    // Logic to stop alarm sound service if any
+                    stopAlarm()
                     finish()
                 })
             }
         }
+    }
+
+    private fun startAlarm(useSound: Boolean, useVibration: Boolean) {
+        if (useSound) {
+            val uri = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM) 
+                ?: android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_RINGTONE)
+            ringtone = android.media.RingtoneManager.getRingtone(applicationContext, uri)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                ringtone?.isLooping = true
+            }
+            ringtone?.play()
+        }
+
+        if (useVibration) {
+            vibrator = getSystemService(Context.VIBRATOR_SERVICE) as android.os.Vibrator
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val effect = android.os.VibrationEffect.createWaveform(longArrayOf(0, 1000, 1000), 0)
+                vibrator?.vibrate(effect)
+            } else {
+                vibrator?.vibrate(longArrayOf(0, 1000, 1000), 0)
+            }
+        }
+    }
+
+    private fun stopAlarm() {
+        ringtone?.stop()
+        vibrator?.cancel()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        stopAlarm()
     }
     
     private fun showWhenLockedAndTurnScreenOn() {

@@ -50,8 +50,11 @@ object UseCaseModule {
 
     @Provides
     @ViewModelScoped
-    fun provideToggleSleepTrackingUseCase(controller: com.japygo.shiftsleep.domain.controller.SleepTrackingController): com.japygo.shiftsleep.domain.usecase.sleep.ToggleSleepTrackingUseCase {
-        return com.japygo.shiftsleep.domain.usecase.sleep.ToggleSleepTrackingUseCase(controller)
+    fun provideToggleSleepTrackingUseCase(
+        controller: com.japygo.shiftsleep.domain.controller.SleepTrackingController,
+        userPreferencesRepository: com.japygo.shiftsleep.domain.repository.UserPreferencesRepository
+    ): com.japygo.shiftsleep.domain.usecase.sleep.ToggleSleepTrackingUseCase {
+        return com.japygo.shiftsleep.domain.usecase.sleep.ToggleSleepTrackingUseCase(controller, userPreferencesRepository)
     }
 
     @Provides
