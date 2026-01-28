@@ -16,7 +16,8 @@ import kotlinx.coroutines.launch
 class SleepViewModel @Inject constructor(
     private val toggleSleepTrackingUseCase: ToggleSleepTrackingUseCase,
     private val observeTrackingStateUseCase: ObserveTrackingStateUseCase,
-    private val scheduleRepository: com.japygo.shiftsleep.domain.repository.ScheduleRepository
+    private val scheduleRepository: com.japygo.shiftsleep.domain.repository.ScheduleRepository,
+    private val sleepTargetCalculator: com.japygo.shiftsleep.domain.util.SleepTargetCalculator
 ) : ViewModel() {
 
     val isTracking: StateFlow<Boolean> = observeTrackingStateUseCase.isTracking
@@ -49,6 +50,6 @@ class SleepViewModel @Inject constructor(
     private suspend fun getTargetWindow(date: java.time.LocalDate): ClosedRange<java.time.LocalDateTime>? {
         val schedule = scheduleRepository.getScheduleByDate(date)
         val workType = schedule?.let { scheduleRepository.getWorkTypeById(it.workTypeId) }
-        return com.japygo.shiftsleep.domain.util.SleepTargetCalculator.calculateTargetSleepWindow(workType, date)
+        return sleepTargetCalculator.calculateTargetSleepWindow(workType, date)
     }
 }

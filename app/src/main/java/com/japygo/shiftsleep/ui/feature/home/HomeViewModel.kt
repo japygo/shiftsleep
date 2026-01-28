@@ -38,7 +38,8 @@ class HomeViewModel @Inject constructor(
     private val lightTherapyUseCase: LightTherapyUseCase,
     private val alarmScheduler: com.japygo.shiftsleep.domain.util.AlarmScheduler,
     private val userPreferencesRepository: com.japygo.shiftsleep.domain.repository.UserPreferencesRepository,
-    private val checkSWSDUseCase: CheckSWSDUseCase
+    private val checkSWSDUseCase: CheckSWSDUseCase,
+    private val sleepTargetCalculator: SleepTargetCalculator
 ) : ViewModel() {
 
     val trackingFailureOccurred = userPreferencesRepository.trackingFailureOccurred
@@ -115,13 +116,13 @@ class HomeViewModel @Inject constructor(
                 }
 
                 // Phototherapy Advice
-                val currentShiftCategory = nextWorkType?.startTime?.let { SleepTargetCalculator.categorizeShift(it) } 
+                val currentShiftCategory = nextWorkType?.startTime?.let { sleepTargetCalculator.categorizeShift(it) } 
                     ?: com.japygo.shiftsleep.domain.model.ShiftCategory.OFF
                 
                 // Get next shift (tomorrow)
                 val tomorrowSchedule = scheduleRepository.getScheduleByDate(today.plusDays(1))
                 val tomorrowWorkType = tomorrowSchedule?.let { scheduleRepository.getWorkTypeById(it.workTypeId) }
-                val nextShiftCategory = tomorrowWorkType?.startTime?.let { SleepTargetCalculator.categorizeShift(it) }
+                val nextShiftCategory = tomorrowWorkType?.startTime?.let { sleepTargetCalculator.categorizeShift(it) }
                     ?: com.japygo.shiftsleep.domain.model.ShiftCategory.OFF
 
                 val lightTherapyAdvice = lightTherapyUseCase(
@@ -165,7 +166,7 @@ class HomeViewModel @Inject constructor(
         val schedule = scheduleRepository.getScheduleByDate(date)
         val workType = schedule?.let { scheduleRepository.getWorkTypeById(it.workTypeId) }
         
-        val targetWindow = SleepTargetCalculator.calculateTargetSleepWindow(workType, date)
+        val targetWindow = sleepTargetCalculator.calculateTargetSleepWindow(workType, date)
         
         // Return if bed time is in future relative to now (with some buffer, e.g. not passed significantly)
         // If it's 2 AM and target was 23:00 yesterday, logic handles dates?

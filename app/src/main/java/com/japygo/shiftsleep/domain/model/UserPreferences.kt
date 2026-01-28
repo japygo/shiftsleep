@@ -10,6 +10,7 @@ data class UserPreferences(
     val caffeineNotiEnabled: Boolean = true,
     val photoNotiEnabled: Boolean = true,
     val preferredNapDuration: Int = 30, // 15, 30, 90
+    val targetSleepHours: Int = 8,
     
     // Expanded Settings
     val commuteTimeMinutes: Int = 30,

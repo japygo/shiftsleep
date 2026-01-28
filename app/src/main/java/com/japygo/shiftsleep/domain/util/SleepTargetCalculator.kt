@@ -2,13 +2,16 @@ package com.japygo.shiftsleep.domain.util
 
 import com.japygo.shiftsleep.data.local.entity.WorkTypeEntity
 import com.japygo.shiftsleep.domain.model.ShiftCategory
+import com.japygo.shiftsleep.domain.repository.UserPreferencesRepository
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import javax.inject.Inject
+import kotlinx.coroutines.flow.first
 
-object SleepTargetCalculator {
-    private const val TARGET_SLEEP_HOURS = 8L
-    private const val OFF_DAY_SLEEP_HOURS = 9L
+class SleepTargetCalculator @Inject constructor(
+    private val userPreferencesRepository: UserPreferencesRepository
+) {
 
     fun categorizeShift(startTime: LocalTime): ShiftCategory {
         val hour = startTime.hour
@@ -24,31 +27,32 @@ object SleepTargetCalculator {
      * @param workType The work type for the schedule. Null implies OFF day.
      * @param workDate The date of the work schedule.
      */
-    fun calculateTargetSleepWindow(
+    suspend fun calculateTargetSleepWindow(
         workType: WorkTypeEntity?,
         workDate: LocalDate
     ): ClosedRange<LocalDateTime> {
+        val preferences = userPreferencesRepository.getUserPreferences().first()
+        val targetSleepHours = preferences.targetSleepHours.toLong()
+        // Determine Off Day standard. Usually longer? Or same as target? 
+        // PRD 3.1 says Off Day: 9 hours (Recovery)
+        val offDaySleepHours = 9L 
+        
+        val commuteMinutes = preferences.commuteTimeMinutes.toLong()
+        val windDownMinutes = preferences.windDownMinutes.toLong()
+
         if (workType == null) {
-            // Off Day: Recommend 23:00 - 08:00 (9h) on the 'workDate' evening?
-            // Usually "Off" means no work on that day.
-            // Let's assume standard night sleep: Bedtime 23:00 of workDate, Wake 08:00 of workDate+1.
+            // Off Day: Recommend 23:00 - 08:00 (9h base)
             val bedtime = LocalDateTime.of(workDate, LocalTime.of(23, 0))
-            val waketime = bedtime.plusHours(OFF_DAY_SLEEP_HOURS)
+            val waketime = bedtime.plusHours(offDaySleepHours)
             return bedtime..waketime
         }
 
         val shift = categorizeShift(workType.startTime)
         
         // Construct Start/End DateTime from WorkType + Date
-        // Note: workType.endTime might be next day if < startTime. 
-        // But for calculation, we use relative offsets.
-        val workStartDateTime = LocalDateTime.of(workDate, workType.startTime) // Approximation, careful with night shift spanning days
+        val workStartDateTime = LocalDateTime.of(workDate, workType.startTime)
 
-        // Handle Night Shift start date logic if needed, but usually Schedule Date == Shift Start Date.
-        // If Shift is Night (e.g. 22:00), workStartDateTime is correct.
-        
         // Work End Time Calculation:
-        // If endTime < startTime, it ends the next day.
         var workEndDateTime = LocalDateTime.of(workDate, workType.endTime)
         if (workType.endTime.isBefore(workType.startTime)) {
             workEndDateTime = workEndDateTime.plusDays(1)
@@ -57,24 +61,24 @@ object SleepTargetCalculator {
         return when (shift) {
             ShiftCategory.DAY -> {
                 // Day Shift: Anchor to START
-                // Target Wake = Start - 1h 30m (90 min)
-                // Target Bed = Wake - 8h
-                val wakeTime = workStartDateTime.minusMinutes(90)
-                val bedTime = wakeTime.minusHours(TARGET_SLEEP_HOURS)
+                // Target Wake = Start - Commute - Prep(60m fixed for now or part of winddown?)
+                // PRD 110: Wake = Start - Commute(30) - Prep(60)
+                // Let's assume Prep is fixed 60 or configurable. For now fixed 60 as per PRD ex.
+                val preparationMinutes = 60L
+                val wakeTime = workStartDateTime.minusMinutes(commuteMinutes + preparationMinutes)
+                val bedTime = wakeTime.minusHours(targetSleepHours)
                 bedTime..wakeTime
             }
             ShiftCategory.EVENING, ShiftCategory.NIGHT -> {
                 // Evening/Night Shift: Anchor to END
-                // Target Bed = End + 2h
-                // Target Wake = Bed + 8h
-                val bedTime = workEndDateTime.minusMinutes(0).plusHours(2) // End + 2h
-                val wakeTime = bedTime.plusHours(TARGET_SLEEP_HOURS)
+                // Target Bed = End + Commute + Wind-down
+                val bedTime = workEndDateTime.plusMinutes(commuteMinutes + windDownMinutes)
+                val wakeTime = bedTime.plusHours(targetSleepHours)
                 bedTime..wakeTime
             }
             ShiftCategory.OFF -> {
-                // Should be covered by null check above, but for safety:
                 val bedtime = LocalDateTime.of(workDate, LocalTime.of(23, 0))
-                val waketime = bedtime.plusHours(OFF_DAY_SLEEP_HOURS)
+                val waketime = bedtime.plusHours(offDaySleepHours)
                 bedtime..waketime
             }
         }

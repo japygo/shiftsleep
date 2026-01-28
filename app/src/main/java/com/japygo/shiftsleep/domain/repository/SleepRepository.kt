@@ -16,6 +16,10 @@ interface SleepRepository {
         logs: List<SleepLogEntity>,
         snoringMinutes: Int = 0,
         noiseEvents: Int = 0,
-        scoreResult: com.japygo.shiftsleep.domain.util.SleepScoreCalculator.ScoreResult
+        scoreResult: com.japygo.shiftsleep.domain.util.SleepScoreCalculator.ScoreResult,
+        targetSleepMinutes: Int
     ): Long
+
+    suspend fun getAverageSleepScore(startTime: LocalDateTime): Double?
+    suspend fun getTotalSleepDebt(startTime: LocalDateTime): Long?
 }

@@ -33,7 +33,8 @@ class OnboardingViewModel @Inject constructor(
     private val userPreferencesRepository: UserPreferencesRepository,
     private val getWorkTypesUseCase: GetWorkTypesUseCase,
     private val saveScheduleUseCase: SaveScheduleUseCase,
-    private val initializeDefaultWorkTypesUseCase: InitializeDefaultWorkTypesUseCase
+    private val initializeDefaultWorkTypesUseCase: InitializeDefaultWorkTypesUseCase,
+    private val sleepTargetCalculator: SleepTargetCalculator
 ) : ViewModel() {
 
     val workTypes: StateFlow<List<WorkTypeEntity>> = getWorkTypesUseCase()
@@ -49,39 +50,41 @@ class OnboardingViewModel @Inject constructor(
     }
 
     fun calculateRecommendation(schedules: Map<LocalDate, WorkTypeEntity>) {
-        val today = LocalDate.now()
-        // Find the earliest scheduled work from today onwards
-        val upcomingSchedule = schedules.entries
-            .filter { !it.key.isBefore(today) }
-            .minByOrNull { it.key }
+        viewModelScope.launch {
+            val today = LocalDate.now()
+            // Find the earliest scheduled work from today onwards
+            val upcomingSchedule = schedules.entries
+                .filter { !it.key.isBefore(today) }
+                .minByOrNull { it.key }
 
-        if (upcomingSchedule != null) {
-            val (date, workType) = upcomingSchedule
-            val window = SleepTargetCalculator.calculateTargetSleepWindow(workType, date)
-            
-            _recommendation.value = OnboardingRecommendation(
-                workDate = date,
-                workStartTime = workType.startTime,
-                recommendedBedtime = window.start,
-                recommendedWaketime = window.endInclusive
-            )
-        } else {
-            // Fallback if no schedule entered for near future (should be guarded by UI but safely handling here)
-            // Just recommend tonight's sleep assuming standard day
-            val tonightVal = LocalDateTime.of(today, java.time.LocalTime.of(23, 0))
-            _recommendation.value = OnboardingRecommendation(
-                workDate = today,
-                workStartTime = null,
-                recommendedBedtime = tonightVal,
-                recommendedWaketime = tonightVal.plusHours(8)
-            )
+            if (upcomingSchedule != null) {
+                val (date, workType) = upcomingSchedule
+                val window = sleepTargetCalculator.calculateTargetSleepWindow(workType, date)
+                
+                _recommendation.value = OnboardingRecommendation(
+                    workDate = date,
+                    workStartTime = workType.startTime,
+                    recommendedBedtime = window.start,
+                    recommendedWaketime = window.endInclusive
+                )
+            } else {
+                // Fallback if no schedule entered for near future (should be guarded by UI but safely handling here)
+                // Just recommend tonight's sleep assuming standard day
+                val tonightVal = LocalDateTime.of(today, java.time.LocalTime.of(23, 0))
+                _recommendation.value = OnboardingRecommendation(
+                    workDate = today,
+                    workStartTime = null,
+                    recommendedBedtime = tonightVal,
+                    recommendedWaketime = tonightVal.plusHours(8)
+                )
+            }
         }
     }
 
     fun saveInitialSchedules(schedules: Map<LocalDate, WorkTypeEntity>) {
         viewModelScope.launch {
             schedules.forEach { (date, workType) ->
-                val window = SleepTargetCalculator.calculateTargetSleepWindow(workType, date)
+                val window = sleepTargetCalculator.calculateTargetSleepWindow(workType, date)
                 saveScheduleUseCase(
                     ScheduleEntity(
                         date = date.format(DateTimeFormatter.ISO_LOCAL_DATE),

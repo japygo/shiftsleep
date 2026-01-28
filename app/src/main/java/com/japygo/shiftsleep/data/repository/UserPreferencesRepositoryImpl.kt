@@ -29,6 +29,7 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         val CAFFEINE_NOTI_ENABLED = booleanPreferencesKey("caffeine_noti_enabled")
         val PHOTO_NOTI_ENABLED = booleanPreferencesKey("photo_noti_enabled")
         val PREFERRED_NAP_DURATION = intPreferencesKey("preferred_nap_duration")
+        val TARGET_SLEEP_HOURS = intPreferencesKey("target_sleep_hours")
         
         val COMMUTE_TIME_MINUTES = intPreferencesKey("commute_time_minutes")
         val WIND_DOWN_MINUTES = intPreferencesKey("wind_down_minutes")
@@ -114,6 +115,7 @@ class UserPreferencesRepositoryImpl @Inject constructor(
                 caffeineNotiEnabled = preferences[PreferencesKeys.CAFFEINE_NOTI_ENABLED] ?: true,
                 photoNotiEnabled = preferences[PreferencesKeys.PHOTO_NOTI_ENABLED] ?: true,
                 preferredNapDuration = preferences[PreferencesKeys.PREFERRED_NAP_DURATION] ?: 30,
+                targetSleepHours = preferences[PreferencesKeys.TARGET_SLEEP_HOURS] ?: 8,
                 commuteTimeMinutes = preferences[PreferencesKeys.COMMUTE_TIME_MINUTES] ?: 30,
                 windDownMinutes = preferences[PreferencesKeys.WIND_DOWN_MINUTES] ?: 90,
                 smartAlarmWindow = preferences[PreferencesKeys.SMART_ALARM_WINDOW] ?: 30,
@@ -133,6 +135,10 @@ class UserPreferencesRepositoryImpl @Inject constructor(
 
     override suspend fun setPreferredNapDuration(duration: Int) {
         dataStore.edit { it[PreferencesKeys.PREFERRED_NAP_DURATION] = duration }
+    }
+
+    override suspend fun setTargetSleepHours(hours: Int) {
+        dataStore.edit { it[PreferencesKeys.TARGET_SLEEP_HOURS] = hours }
     }
     
     override suspend fun setCommuteTimeMinutes(minutes: Int) {

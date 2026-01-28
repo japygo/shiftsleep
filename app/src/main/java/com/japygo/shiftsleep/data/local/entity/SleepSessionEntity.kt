@@ -13,6 +13,7 @@ data class SleepSessionEntity(
     val endTime: LocalDateTime,
     val sleepScore: Int, // 0-100
     val durationMinutes: Long,
+    val targetSleepMinutes: Int = 480, // Added for Sleep Debt tracking
     val snoringMinutes: Int = 0,
     val noiseEvents: Int = 0,
     

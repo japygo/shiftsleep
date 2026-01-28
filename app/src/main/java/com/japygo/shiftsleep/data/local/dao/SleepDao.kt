@@ -38,4 +38,10 @@ interface SleepDao {
         val logsWithId = logs.map { it.copy(sessionId = sessionId) }
         insertLogs(logsWithId)
     }
+
+    @Query("SELECT AVG(sleepScore) FROM sleep_sessions WHERE startTime >= :startTime")
+    suspend fun getAverageSleepScore(startTime: java.time.LocalDateTime): Double?
+
+    @Query("SELECT SUM(targetSleepMinutes - durationMinutes) FROM sleep_sessions WHERE startTime >= :startTime")
+    suspend fun getTotalSleepDebt(startTime: java.time.LocalDateTime): Long?
 }

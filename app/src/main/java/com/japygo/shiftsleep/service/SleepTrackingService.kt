@@ -32,6 +32,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlin.math.sqrt
@@ -256,19 +257,20 @@ class SleepTrackingService : Service() {
         val endTime = LocalDateTime.now()
         val startTime = sessionStartTime ?: endTime.minusHours(8)
         
-        // Calculate Target Sleep Duration (minutes)
-        // If targetWakeUpTime was set, use it. Otherwise default to 8 hours (480 min).
-        // targetSleepMinutes = Duration(startTime, targetWakeUpTime)
-        
-        val targetMinutes = if (targetWakeUpTime != null && targetWakeUpTime!!.isAfter(startTime)) {
-            java.time.temporal.ChronoUnit.MINUTES.between(startTime, targetWakeUpTime).toInt()
-        } else {
-            480 // Default 8 hours
-        }
-
         serviceScope.launch {
             val logsToSave = sleepLogs.toList()
             
+            // Get user target preference for fallback
+            val prefs = userPreferencesRepository.getUserPreferences().first()
+            val userTargetMinutes = (prefs.targetSleepHours * 60).toInt()
+
+            // Calculate Target Sleep Duration (minutes)
+            val targetMinutes = if (targetWakeUpTime != null && targetWakeUpTime!!.isAfter(startTime)) {
+                java.time.temporal.ChronoUnit.MINUTES.between(startTime, targetWakeUpTime).toInt()
+            } else {
+                userTargetMinutes
+            }
+
             // Calculate Score
             val scoreResult = sleepScoreCalculator.calculate(
                 startTime = startTime,
@@ -279,17 +281,14 @@ class SleepTrackingService : Service() {
                 targetSleepMinutes = targetMinutes
             )
             
-            // We need to update SleepRepository to accept the calculated score components
-            // Currently saveSession signature might not match. I'll need to update Repository interface/impl too.
-            // For now, let's assume I will update it.
-            
             sleepRepository.saveSession(
                 startTime = startTime, 
                 endTime = endTime, 
                 logs = logsToSave, 
                 snoringMinutes = accumulatedSnoringMinutes, 
                 noiseEvents = accumulatedNoiseEvents,
-                scoreResult = scoreResult
+                scoreResult = scoreResult,
+                targetSleepMinutes = targetMinutes
             )
         }
     }

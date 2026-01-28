@@ -35,13 +35,22 @@ class SleepRepositoryImpl @Inject constructor(
         return sleepDao.getLastSessionFlow()
     }
 
+    override suspend fun getAverageSleepScore(startTime: LocalDateTime): Double? {
+        return sleepDao.getAverageSleepScore(startTime)
+    }
+
+    override suspend fun getTotalSleepDebt(startTime: LocalDateTime): Long? {
+        return sleepDao.getTotalSleepDebt(startTime)
+    }
+
     override suspend fun saveSession(
         startTime: LocalDateTime,
         endTime: LocalDateTime,
         logs: List<SleepLogEntity>,
         snoringMinutes: Int,
         noiseEvents: Int,
-        scoreResult: com.japygo.shiftsleep.domain.util.SleepScoreCalculator.ScoreResult
+        scoreResult: com.japygo.shiftsleep.domain.util.SleepScoreCalculator.ScoreResult,
+        targetSleepMinutes: Int
     ): Long {
         val durationMinutes = ChronoUnit.MINUTES.between(startTime, endTime)
         
@@ -50,6 +59,7 @@ class SleepRepositoryImpl @Inject constructor(
             endTime = endTime,
             sleepScore = scoreResult.totalScore, // Note: Domain result uses totalScore
             durationMinutes = durationMinutes,
+            targetSleepMinutes = targetSleepMinutes,
             snoringMinutes = snoringMinutes,
             noiseEvents = noiseEvents,
             scoreQuantity = scoreResult.scoreQuantity,
