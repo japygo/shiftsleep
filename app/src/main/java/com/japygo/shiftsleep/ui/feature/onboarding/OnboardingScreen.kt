@@ -114,7 +114,7 @@ fun OnboardingScreen(
                 },
                 enabled = when (pagerState.currentPage) {
                     0 -> true
-                    1 -> initialSchedules.value.size >= 1 // At least 1 day scheduled
+                    1 -> initialSchedules.value.size >= 4 // At least 4 days scheduled
                     2 -> true
                     3 -> permissionsGranted
                     else -> false

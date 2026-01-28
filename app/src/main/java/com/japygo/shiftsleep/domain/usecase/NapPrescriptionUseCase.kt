@@ -47,9 +47,11 @@ class NapPrescriptionUseCase @Inject constructor() {
         val now = LocalTime.now()
         val recommendedTime = when {
             now.hour < 13 -> LocalTime.of(13, 0)
-            now.hour >= 15 -> now.plusHours(1) // Immediate nap if post-dip
+            now.hour >= 15 -> null // No nap recommended after 15:00
             else -> now.plusHours(1) // If in dip (13-15), suggest soon
         }
+
+        if (recommendedTime == null) return null
 
         // Check if nap fits before work (roughly)
         // Note: Simple check here. Ideal logic would compare LocalTime with date

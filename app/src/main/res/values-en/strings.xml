@@ -129,6 +129,22 @@
     <string name="analysis_stage_awake">Awake</string>
     <string name="analysis_done">Done</string>
 
+    <!-- Sleep Advice Messages -->
+    <string name="sleep_advice_perfect">Perfect sleep! Your condition is at its best 💯</string>
+    <string name="sleep_advice_action_maintain">Maintain this rhythm.</string>
+    
+    <string name="sleep_advice_deep_shortage">Lack of deep sleep</string>
+    <string name="sleep_advice_snoring">Snoring detected</string>
+    <string name="sleep_advice_combined_issues">Decent sleep, but %1$s.\nGetting 15 minutes of sunlight before work will help you stay alert ☀️</string>
+    <string name="sleep_advice_good">It was a good sleep! 👍</string>
+    <string name="sleep_advice_action_detail">Check detailed analysis.</string>
+    
+    <string name="sleep_advice_normal">Sleep score is normal. Check for rescheduling options 💤</string>
+    <string name="sleep_advice_action_reschedule">Check rescheduling options.</string>
+    
+    <string name="sleep_advice_bad">Severe sleep debt 🚨\nCheck for rescheduling immediately.</string>
+    <string name="sleep_advice_action_nap">Consider a 20-minute nap around 2 PM.</string>
+
     <!-- Schedule Adjustment -->
     <string name="schedule_target_sleep_title">Recommended Sleep</string>
     <string name="schedule_adjust_button">Adjust Time</string>

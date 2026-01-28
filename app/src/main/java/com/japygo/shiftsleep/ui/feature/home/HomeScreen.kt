@@ -224,6 +224,22 @@ fun HomeContent(
                         fontWeight = FontWeight.Bold,
                         color = com.japygo.shiftsleep.ui.theme.EnergyTealEnd
                     )
+                    
+                    val statusText = when (state.energyLevel) {
+                        in 90..100 -> stringResource(R.string.analysis_grade_highest)
+                        in 75..89 -> stringResource(R.string.analysis_grade_excellent)
+                        in 60..74 -> stringResource(R.string.analysis_grade_normal)
+                        in 40..59 -> stringResource(R.string.analysis_grade_poor)
+                        else -> stringResource(R.string.analysis_grade_bad)
+                    }
+                    
+                    Text(
+                        text = statusText,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    
                     Text(
                         text = stringResource(R.string.home_body_battery),
                         style = MaterialTheme.typography.titleMedium,
@@ -458,19 +474,19 @@ fun HomeContent(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = state.sleepAdvice.message,
+                            text = state.sleepAdvice.message.asString(),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
                         Text(
-                            text = state.sleepAdvice.message,
+                            text = state.sleepAdvice.message.asString(),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     
-                    if (state.sleepAdvice.action.isNotEmpty()) {
+                    if (state.sleepAdvice.action.asString().isNotEmpty()) {
                         Spacer(modifier = Modifier.height(12.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                            Icon(
@@ -481,7 +497,7 @@ fun HomeContent(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                            Text(
-                                text = state.sleepAdvice.action,
+                                text = state.sleepAdvice.action.asString(),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.primary
                             )

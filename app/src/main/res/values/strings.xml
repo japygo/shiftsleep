@@ -129,6 +129,22 @@
     <string name="analysis_stage_awake">깨어남</string>
     <string name="analysis_done">확인</string>
 
+    <!-- Sleep Advice Messages -->
+    <string name="sleep_advice_perfect">완벽한 수면! 오늘 컨디션 최상입니다 💯</string>
+    <string name="sleep_advice_action_maintain">이 리듬을 유지하세요.</string>
+    
+    <string name="sleep_advice_deep_shortage">깊은 잠이 부족했어요</string>
+    <string name="sleep_advice_snoring">코골이가 감지되었어요</string>
+    <string name="sleep_advice_combined_issues">적당한 수면이지만 %1$s.\n출근 전 15분 햇빛을 쬐면 더 또렷해집니다 ☀️</string>
+    <string name="sleep_advice_good">좋은 수면이었습니다! 👍</string>
+    <string name="sleep_advice_action_detail">상세 분석을 확인하세요.</string>
+    
+    <string name="sleep_advice_normal">수면 점수가 보통입니다. 재처방을 확인하세요 💤</string>
+    <string name="sleep_advice_action_reschedule">재처방 옵션을 확인하세요.</string>
+    
+    <string name="sleep_advice_bad">수면 부채가 심각합니다 🚨\n지금 바로 재처방을 확인하세요.</string>
+    <string name="sleep_advice_action_nap">오후 2시쯤 20분 낮잠을 고려하세요.</string>
+
     <!-- Schedule Adjustment -->
     <string name="schedule_target_sleep_title">권고 수면 시간</string>
     <string name="schedule_adjust_button">시간 수정</string>

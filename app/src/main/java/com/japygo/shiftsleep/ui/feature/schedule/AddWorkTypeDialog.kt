@@ -66,7 +66,7 @@ fun AddWorkTypeDialog(
                 // 1. Name Input
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { name = it },
+                    onValueChange = { if (it.length <= 10) name = it },
                     label = { Text(stringResource(R.string.dialog_add_work_type_name_hint)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
