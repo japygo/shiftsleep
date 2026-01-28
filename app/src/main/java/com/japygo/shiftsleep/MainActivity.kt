@@ -55,6 +55,9 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onNavigateToSettings = {
                                         navController.navigate("settings")
+                                    },
+                                    onNavigateToAnalysis = {
+                                        navController.navigate("sleep_analysis")
                                     }
                                 )
                             }

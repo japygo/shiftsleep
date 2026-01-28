@@ -52,6 +52,7 @@ fun HomeScreen(
     onNavigateToSleep: () -> Unit,
     onNavigateToSchedule: () -> Unit,
     onNavigateToSettings: () -> Unit,
+    onNavigateToAnalysis: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -122,6 +123,7 @@ fun HomeScreen(
                         state = state,
                         onNavigateToSleep = onNavigateToSleep,
                         onNavigateToSchedule = onNavigateToSchedule,
+                        onNavigateToAnalysis = onNavigateToAnalysis,
                         onSetAlarmFallback = { time -> viewModel.scheduleNapAlarm(time) }
                     )
                 }
@@ -135,6 +137,7 @@ fun HomeContent(
     state: HomeUiState.Success,
     onNavigateToSleep: () -> Unit,
     onNavigateToSchedule: () -> Unit,
+    onNavigateToAnalysis: () -> Unit,
     onSetAlarmFallback: (LocalTime) -> Unit
 ) {
     LazyColumn(
@@ -404,6 +407,7 @@ fun HomeContent(
         // 5. Insight Card
         item {
             Card(
+                onClick = onNavigateToAnalysis,
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
                 border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
