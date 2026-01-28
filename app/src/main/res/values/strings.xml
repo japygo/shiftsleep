@@ -102,4 +102,8 @@
     <!-- Caffeine Guidance -->
     <string name="caffeine_status_ok">☕ 카페인 섭취 가능</string>
     <string name="caffeine_status_avoid">🚫 카페인 섭취 금지 (취침 6시간 전)</string>
+
+    <!-- Sleep Warning -->
+    <string name="warning_insufficient_sleep">⚠️ 수면 부족 위험 (&lt;7h)</string>
+    <string name="warning_excessive_sleep">⚠️ 수면 과다 주의 (&gt;10h)</string>
 </resources>

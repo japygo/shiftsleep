@@ -255,6 +255,26 @@ fun HomeContent(
                                     )
                                 }
                             }
+
+                            // Sleep Duration Warning
+                            if (state.sleepWarningStatus != SleepWarningStatus.None) {
+                                val warningMessage = when (state.sleepWarningStatus) {
+                                    SleepWarningStatus.Insufficient -> stringResource(R.string.warning_insufficient_sleep)
+                                    SleepWarningStatus.Excessive -> stringResource(R.string.warning_excessive_sleep)
+                                    else -> ""
+                                }
+                                Text(
+                                    text = warningMessage,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.errorContainer, // Make it pop against primary background? 
+                                    // Actually background is Primary gradient. 
+                                    // PrimaryContainer text might be better or Error container on Primary?
+                                    // Let's use a custom color or tertiaryContainer again which is readable on Primary.
+                                    // Or just Color.Yellow / Color.Red
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(bottom = 8.dp)
+                                )
+                            }
                             
                             
                             Row(

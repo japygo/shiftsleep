@@ -104,4 +104,8 @@
     <!-- Caffeine Guidance -->
     <string name="caffeine_status_ok">☕ Caffeine OK</string>
     <string name="caffeine_status_avoid">🚫 Avoid Caffeine (6h before bed)</string>
+
+    <!-- Sleep Warning -->
+    <string name="warning_insufficient_sleep">⚠️ Risk of Insufficient Sleep (&lt;7h)</string>
+    <string name="warning_excessive_sleep">⚠️ Caution: Excessive Sleep (&gt;10h)</string>
 </resources>

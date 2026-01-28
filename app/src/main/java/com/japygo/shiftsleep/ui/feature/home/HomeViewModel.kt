@@ -129,6 +129,17 @@ class HomeViewModel @Inject constructor(
                 // Caffeine Logic
                 val caffeineLimitTime = adjustedUpcomingSleep?.start?.minusHours(6)
 
+                // Sleep Warning Logic
+                val sleepDurationHours = adjustedUpcomingSleep?.let {
+                    Duration.between(it.start, it.endInclusive).toMinutes() / 60.0
+                } ?: 0.0
+                
+                val sleepWarningStatus = when {
+                    sleepDurationHours > 0 && sleepDurationHours < 7 -> SleepWarningStatus.Insufficient
+                    sleepDurationHours > 10 -> SleepWarningStatus.Excessive
+                    else -> SleepWarningStatus.None
+                }
+
                 _uiState.value = HomeUiState.Success(
                     energyLevel = energyLevel,
                     lastSleepSession = lastSession,
@@ -137,7 +148,8 @@ class HomeViewModel @Inject constructor(
                     napPrescription = napPrescription,
                     sleepAdjustment = sleepAdjustment,
                     lightTherapyAdvice = lightTherapyAdvice,
-                    caffeineLimitTime = caffeineLimitTime
+                    caffeineLimitTime = caffeineLimitTime,
+                    sleepWarningStatus = sleepWarningStatus
                 )
             }
         }
@@ -179,6 +191,11 @@ sealed interface HomeUiState {
         val napPrescription: NapPrescription? = null,
         val sleepAdjustment: SleepAdjustment? = null,
         val lightTherapyAdvice: LightTherapyAdvice? = null,
-        val caffeineLimitTime: LocalDateTime? = null
+        val caffeineLimitTime: LocalDateTime? = null,
+        val sleepWarningStatus: SleepWarningStatus = SleepWarningStatus.None
     ) : HomeUiState
+}
+
+enum class SleepWarningStatus {
+    None, Insufficient, Excessive
 }
