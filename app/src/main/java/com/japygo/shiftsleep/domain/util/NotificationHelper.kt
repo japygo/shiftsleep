@@ -69,7 +69,7 @@ object NotificationHelper {
         return NotificationCompat.Builder(context, CHANNEL_REMINDER_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(context.getString(R.string.notification_caffeine_title))
-            .setContentText(context.getString(R.string.notification_caffeine_text))
+            .setContentText(context.getString(R.string.notification_caffeine_msg))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .build()

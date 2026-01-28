@@ -23,6 +23,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import com.japygo.shiftsleep.R
 import com.japygo.shiftsleep.data.local.entity.ScheduleEntity
 import com.japygo.shiftsleep.data.local.entity.WorkTypeEntity
@@ -32,6 +44,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
@@ -52,9 +65,12 @@ fun ScheduleScreen(
 
     var showBottomSheet by remember { mutableStateOf(false) }
     var showAddWorkTypeDialog by remember { mutableStateOf(false) }
+    var showDeleteConfirmDialog by remember { mutableStateOf<WorkTypeEntity?>(null) }
     var viewMode by remember { mutableStateOf(ScheduleViewMode.CALENDAR) }
     val errorString by viewModel.error.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     
     LaunchedEffect(errorString) {
         errorString?.let {
@@ -164,7 +180,17 @@ fun ScheduleScreen(
                         WorkTypeItem(
                             workType = workType,
                             isSelected = schedules.any { it.date == selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE) && it.workTypeId == workType.id },
-                            onClick = { viewModel.onWorkTypeSelected(workType) }
+                            onClick = { 
+                                viewModel.onWorkTypeSelected(workType)
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(context.getString(R.string.snackbar_schedule_saved))
+                                }
+                            },
+                            onLongClick = { 
+                                if (!workType.isSystemDefault) {
+                                    showDeleteConfirmDialog = workType
+                                }
+                            }
                         )
                     }
                     
@@ -227,6 +253,36 @@ fun ScheduleScreen(
             onSave = { name, icon, startTime, endTime, color ->
                 viewModel.addWorkType(name, icon, startTime, endTime, color)
                 showAddWorkTypeDialog = false
+                scope.launch {
+                    snackbarHostState.showSnackbar(context.getString(R.string.snackbar_work_type_added))
+                }
+            }
+        )
+    }
+
+    showDeleteConfirmDialog?.let { workType ->
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirmDialog = null },
+            title = { Text(stringResource(R.string.dialog_delete_work_type_title)) },
+            text = { Text(stringResource(R.string.dialog_delete_work_type_message, workType.name)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteWorkType(workType)
+                        showDeleteConfirmDialog = null
+                        scope.launch {
+                             snackbarHostState.showSnackbar(context.getString(R.string.snackbar_work_type_deleted))
+                        }
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text(stringResource(R.string.dialog_delete_work_type_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirmDialog = null }) {
+                    Text(stringResource(R.string.dialog_delete_work_type_cancel))
+                }
             }
         )
     }
@@ -582,8 +638,11 @@ fun WeeklyScheduleView(
 fun WorkTypeItem(
     workType: WorkTypeEntity,
     isSelected: Boolean = false,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onLongClick: () -> Unit = {}
 ) {
+    val haptic = LocalHapticFeedback.current
+    
     Column(
         modifier = Modifier
             .width(80.dp)
@@ -594,7 +653,13 @@ fun WorkTypeItem(
                 color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
                 shape = RoundedCornerShape(12.dp)
             )
-            .clickable(onClick = onClick)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongClick()
+                }
+            )
             .padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

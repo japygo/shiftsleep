@@ -38,8 +38,6 @@
     <string name="channel_reminder_desc">Channel for Sleep Reminders</string>
     <string name="notification_alarm_title">Smart Alarm</string>
     <string name="notification_alarm_text">Time to wake up!</string>
-    <string name="notification_caffeine_title">Caffeine Cutoff</string>
-    <string name="notification_caffeine_text">Avoid caffeine now to ensure specific sleep quality later.</string>
     <string name="notification_wind_down_title">Wind Down Time</string>
     <string name="notification_wind_down_text">Your target bedtime is in 30 minutes. Time to prepare.</string>
 
@@ -119,9 +117,6 @@
     <!-- Sleep Analysis Report -->
     <string name="analysis_title">Detailed Sleep Analysis</string>
     <string name="analysis_score_label">Sleep Score</string>
-    <string name="analysis_grade_good">Excellent</string>
-    <string name="analysis_grade_fair">Fair</string>
-    <string name="analysis_grade_poor">Poor</string>
     <string name="analysis_stat_duration">Duration</string>
     <string name="analysis_stat_efficiency">Efficiency</string>
     <string name="analysis_stat_deep">Deep Sleep</string>
@@ -193,12 +188,33 @@
     <string name="dialog_add_work_type_add">Add</string>
     <string name="dialog_add_work_type_time_start">Start Work</string>
     <string name="dialog_add_work_type_time_end">End Work</string>
+    <string name="dialog_delete_work_type_title">Delete Work Type</string>
+    <string name="dialog_delete_work_type_message">Are you sure you want to delete \'%1$s\'?</string>
+    <string name="dialog_delete_work_type_confirm">Delete</string>
+    <string name="dialog_delete_work_type_cancel">Cancel</string>
+    <string name="snackbar_work_type_deleted">Work type deleted.</string>
+    <string name="snackbar_work_type_added">New work type added.</string>
+    <string name="snackbar_schedule_saved">Schedule saved.</string>
     
     <!-- Analysis Grades -->
     <string name="analysis_grade_highest">Highest</string>
     <string name="analysis_grade_excellent">Excellent</string>
     <string name="analysis_grade_normal">Normal</string>
+    <string name="analysis_grade_poor">Poor</string>
     <string name="analysis_grade_bad">Bad</string>
+    <string name="analysis_empty_msg">No sleep data available.</string>
+    <string name="analysis_btn_back">Go Back</string>
+    
+    <!-- Notifications -->
+    <string name="notification_caffeine_title">Caffeine Cutoff</string>
+    <string name="notification_caffeine_msg">Avoid caffeine now for better sleep.</string>
+    <string name="notification_nap_title">Nap Finished!</string>
+    <string name="notification_nap_msg">Time to wake up and get back to action!</string>
+    
+    <!-- Errors -->
+    <string name="error_failed_add_work_type">Failed to add work type.</string>
+    <string name="error_failed_delete_work_type">Failed to delete work type.</string>
+    <string name="error_delete_system_default">System default work types cannot be deleted.</string>
     <!-- Battery Optimization -->
     <string name="battery_optimize_title">Battery Optimization Guide</string>
     <string name="battery_optimize_desc">To accurately track sleep patterns all night, we recommend excluding the app from battery optimization.</string>

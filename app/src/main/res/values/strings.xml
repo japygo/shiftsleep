@@ -37,8 +37,6 @@
     <string name="channel_reminder_desc">수면 준비 및 카페인 알림을 위한 채널입니다.</string>
     <string name="notification_alarm_title">스마트 알람</string>
     <string name="notification_alarm_text">기상 시간입니다! 상쾌한 아침을 맞이하세요.</string>
-    <string name="notification_caffeine_title">카페인 섭취 자제</string>
-    <string name="notification_caffeine_text">원활한 수면을 위해 지금부터 카페인 섭취를 피하는 것이 좋습니다.</string>
     <string name="notification_wind_down_title">취침 준비 시간</string>
     <string name="notification_wind_down_text">목표 취침 시간 30분 전입니다. 편안한 잠자리를 준비해보세요.</string>
 
@@ -119,7 +117,6 @@
     <string name="analysis_score_label">수면 점수</string>
     <string name="analysis_grade_good">매우 좋음</string>
     <string name="analysis_grade_fair">보통</string>
-    <string name="analysis_grade_poor">부족함</string>
     <string name="analysis_stat_duration">수면 시간</string>
     <string name="analysis_stat_efficiency">수면 효율</string>
     <string name="analysis_stat_deep">깊은 잠</string>
@@ -191,12 +188,33 @@
     <string name="dialog_add_work_type_add">추가</string>
     <string name="dialog_add_work_type_time_start">출근</string>
     <string name="dialog_add_work_type_time_end">퇴근</string>
+    <string name="dialog_delete_work_type_title">근무 유형 삭제</string>
+    <string name="dialog_delete_work_type_message">\'%1$s\' 근무 유형을 삭제하시겠습니까?</string>
+    <string name="dialog_delete_work_type_confirm">삭제</string>
+    <string name="dialog_delete_work_type_cancel">취소</string>
+    <string name="snackbar_work_type_deleted">근무 유형이 삭제되었습니다.</string>
+    <string name="snackbar_work_type_added">새 근무 유형이 추가되었습니다.</string>
+    <string name="snackbar_schedule_saved">일정이 저장되었습니다.</string>
     
     <!-- Analysis Grades -->
     <string name="analysis_grade_highest">최고</string>
     <string name="analysis_grade_excellent">우수</string>
     <string name="analysis_grade_normal">보통</string>
+    <string name="analysis_grade_poor">부족</string>
     <string name="analysis_grade_bad">나쁨</string>
+    <string name="analysis_empty_msg">수면 데이터가 없습니다.</string>
+    <string name="analysis_btn_back">뒤로 가기</string>
+    
+    <!-- Notifications -->
+    <string name="notification_caffeine_title">카페인 섭취 중단</string>
+    <string name="notification_caffeine_msg">숙면을 위해 지금부터 카페인 섭취를 피해주세요.</string>
+    <string name="notification_nap_title">낮잠 종료!</string>
+    <string name="notification_nap_msg">일어나서 다시 활기찬 일상을 시작할 시간입니다!</string>
+    
+    <!-- Errors -->
+    <string name="error_failed_add_work_type">근무 유형 추가에 실패했습니다.</string>
+    <string name="error_failed_delete_work_type">근무 유형 삭제에 실패했습니다.</string>
+    <string name="error_delete_system_default">기본 근무 유형은 삭제할 수 없습니다.</string>
     <!-- Battery Optimization -->
     <string name="battery_optimize_title">배터리 최적화 안내</string>
     <string name="battery_optimize_desc">교대 근무 수면 패턴을 밤새 정확하게 측정하기 위해 배터리 최적화 제외 설정이 필요합니다.</string>

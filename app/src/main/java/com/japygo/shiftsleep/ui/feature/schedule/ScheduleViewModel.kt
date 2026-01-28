@@ -1,5 +1,6 @@
 package com.japygo.shiftsleep.ui.feature.schedule
 
+import com.japygo.shiftsleep.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.japygo.shiftsleep.data.local.entity.ScheduleEntity
@@ -28,7 +29,9 @@ class ScheduleViewModel @Inject constructor(
     private val saveScheduleUseCase: SaveScheduleUseCase,
     private val updateScheduleTimesUseCase: UpdateScheduleTimesUseCase,
     private val initializeDefaultWorkTypesUseCase: InitializeDefaultWorkTypesUseCase,
-    private val addWorkTypeUseCase: com.japygo.shiftsleep.domain.usecase.schedule.AddWorkTypeUseCase
+    private val addWorkTypeUseCase: com.japygo.shiftsleep.domain.usecase.schedule.AddWorkTypeUseCase,
+    private val deleteWorkTypeUseCase: com.japygo.shiftsleep.domain.usecase.schedule.DeleteWorkTypeUseCase,
+    @param:dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context
 ) : ViewModel() {
 
     private val _selectedDate = MutableStateFlow(LocalDate.now())
@@ -105,7 +108,17 @@ class ScheduleViewModel @Inject constructor(
                 )
                 addWorkTypeUseCase(workType)
             } catch (e: Exception) {
-                _error.value = e.message ?: "Failed to add work type"
+                _error.value = e.message ?: context.getString(R.string.error_failed_add_work_type)
+            }
+        }
+    }
+
+    fun deleteWorkType(workType: WorkTypeEntity) {
+        viewModelScope.launch {
+            try {
+                deleteWorkTypeUseCase(workType)
+            } catch (e: Exception) {
+                _error.value = e.message ?: context.getString(R.string.error_failed_delete_work_type)
             }
         }
     }

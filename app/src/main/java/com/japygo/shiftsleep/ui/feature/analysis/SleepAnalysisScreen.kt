@@ -57,7 +57,7 @@ fun SleepAnalysisScreen(
                         Icon(imageVector = androidx.compose.material.icons.Icons.Default.ArrowBack, contentDescription = "Back")
                     }
                 },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface
                 )
             )
@@ -74,7 +74,7 @@ fun SleepAnalysisScreen(
                 }
                 is SleepSessionUiState.Empty -> {
                     Text(
-                        text = "No sleep data available.",
+                        text = stringResource(R.string.analysis_empty_msg),
                         modifier = Modifier.align(Alignment.Center)
                     )
                     Button(
@@ -83,7 +83,7 @@ fun SleepAnalysisScreen(
                             .align(Alignment.BottomCenter)
                             .padding(16.dp)
                     ) {
-                        Text("Go Back")
+                        Text(stringResource(R.string.analysis_btn_back))
                     }
                 }
                 is SleepSessionUiState.Success -> {
@@ -137,7 +137,7 @@ fun SleepSessionContent(
         // 2. Main Score Gauge (5-Tier)
         val (gradeRes, gradeColor) = when {
             session.sleepScore >= 90 -> Pair(R.string.analysis_grade_highest, Color(0xFF4CAF50)) // Highest
-            session.sleepScore >= 80 -> Pair(R.string.analysis_grade_excellent, Color(0xFF81C784)) // Excellent
+            session.sleepScore >= 75 -> Pair(R.string.analysis_grade_excellent, Color(0xFF81C784)) // Excellent
             session.sleepScore >= 60 -> Pair(R.string.analysis_grade_normal, Color(0xFFFFC107)) // Normal
             session.sleepScore >= 40 -> Pair(R.string.analysis_grade_poor, Color(0xFFFF9800)) // Poor
             else -> Pair(R.string.analysis_grade_bad, Color(0xFFF44336)) // Bad
@@ -178,7 +178,7 @@ fun SleepSessionContent(
                 Row {
                     val stars = when {
                         session.sleepScore >= 90 -> 5
-                        session.sleepScore >= 80 -> 4
+                        session.sleepScore >= 75 -> 4
                         session.sleepScore >= 60 -> 3
                         session.sleepScore >= 40 -> 2
                         else -> 1

@@ -18,7 +18,11 @@ class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             ACTION_CAFFEINE_REMINDER -> {
-                showNotification(context, "Caffeine Cutoff", "Avoid caffeine now for better sleep.")
+                showNotification(
+                    context, 
+                    context.getString(R.string.notification_caffeine_title), 
+                    context.getString(R.string.notification_caffeine_msg)
+                )
             }
             ACTION_SLEEP_REMINDER -> {
                 val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -27,7 +31,12 @@ class AlarmReceiver : BroadcastReceiver() {
             }
             ACTION_NAP_ALARM -> {
                 // High priority notification for Nap Wake Up
-                showNotification(context, "Nap Finished!", "Time to wake up and get back to action!", highPriority = true)
+                showNotification(
+                    context, 
+                    context.getString(R.string.notification_nap_title), 
+                    context.getString(R.string.notification_nap_msg), 
+                    highPriority = true
+                )
             }
         }
     }
