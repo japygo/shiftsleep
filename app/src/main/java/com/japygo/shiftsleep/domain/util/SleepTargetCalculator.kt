@@ -1,6 +1,7 @@
 package com.japygo.shiftsleep.domain.util
 
 import com.japygo.shiftsleep.data.local.entity.WorkTypeEntity
+import com.japygo.shiftsleep.domain.model.ShiftCategory
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -8,13 +9,6 @@ import java.time.LocalTime
 object SleepTargetCalculator {
     private const val TARGET_SLEEP_HOURS = 8L
     private const val OFF_DAY_SLEEP_HOURS = 9L
-
-    enum class ShiftCategory {
-        DAY,     // Start 05:00 - 11:59
-        EVENING, // Start 12:00 - 17:59
-        NIGHT,   // Start 18:00 - 04:59
-        OFF      // No work
-    }
 
     fun categorizeShift(startTime: LocalTime): ShiftCategory {
         val hour = startTime.hour

@@ -13,6 +13,8 @@ import com.japygo.shiftsleep.domain.model.NapPrescription
 import com.japygo.shiftsleep.domain.model.SleepAdjustment
 import com.japygo.shiftsleep.domain.model.AdjustmentType
 import com.japygo.shiftsleep.domain.util.SleepTargetCalculator
+import com.japygo.shiftsleep.domain.usecase.LightTherapyUseCase
+import com.japygo.shiftsleep.domain.model.LightTherapyAdvice
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,6 +33,7 @@ class HomeViewModel @Inject constructor(
     private val sleepAdviceUseCase: SleepAdviceUseCase,
     private val napPrescriptionUseCase: NapPrescriptionUseCase,
     private val mainSleepAdjustmentUseCase: MainSleepAdjustmentUseCase,
+    private val lightTherapyUseCase: LightTherapyUseCase,
     private val alarmScheduler: com.japygo.shiftsleep.domain.util.AlarmScheduler,
     private val userPreferencesRepository: com.japygo.shiftsleep.domain.repository.UserPreferencesRepository
 ) : ViewModel() {
@@ -70,14 +73,12 @@ class HomeViewModel @Inject constructor(
                 
                 val hoursUntilWork = nextWorkType?.startTime?.let { startTime ->
                     val nowVal = LocalTime.now()
-                    // Simple Diff for MVP (handling same day)
                     if (startTime.isAfter(nowVal)) {
                         Duration.between(nowVal, startTime).toHours().toInt()
                     } else {
-                        // Assuming next day if start time is before now (e.g. 09:00 vs 20:00 now -> next day 09:00)
                         24 - Duration.between(startTime, nowVal).toHours().toInt()
                     }
-                } ?: 24 // Default to far away if no schedule
+                } ?: 24 
 
                 val sleepDebt = lastSession?.let {
                    (480 - it.durationMinutes.toInt()) // Target 8h (480m) - Actual
@@ -85,9 +86,7 @@ class HomeViewModel @Inject constructor(
 
                 // Check isNapTaken
                 val lastNapTime = userPreferencesRepository.lastNapTimestamp.firstOrNull() ?: 0L
-                val isNapTaken = LocalDate.ofEpochDay(lastNapTime / (24 * 60 * 60 * 1000)).isEqual(today) // Rough check if same day
-                // Better: Check if timestamp is within 'today' boundaries
-                // For now, let's use:
+                val isNapTaken = LocalDate.ofEpochDay(lastNapTime / (24 * 60 * 60 * 1000)).isEqual(today) 
                 val lastNapDate = java.time.Instant.ofEpochMilli(lastNapTime).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
                 val actualIsNapTaken = lastNapDate.isEqual(today)
 
@@ -112,13 +111,29 @@ class HomeViewModel @Inject constructor(
                     }
                 }
 
+                // Phototherapy Advice
+                val currentShiftCategory = nextWorkType?.startTime?.let { SleepTargetCalculator.categorizeShift(it) } 
+                    ?: com.japygo.shiftsleep.domain.model.ShiftCategory.OFF
+                
+                // Get next shift (tomorrow)
+                val tomorrowSchedule = scheduleRepository.getScheduleByDate(today.plusDays(1))
+                val tomorrowWorkType = tomorrowSchedule?.let { scheduleRepository.getWorkTypeById(it.workTypeId) }
+                val nextShiftCategory = tomorrowWorkType?.startTime?.let { SleepTargetCalculator.categorizeShift(it) }
+                    ?: com.japygo.shiftsleep.domain.model.ShiftCategory.OFF
+
+                val lightTherapyAdvice = lightTherapyUseCase(
+                    currentShift = currentShiftCategory,
+                    nextShift = nextShiftCategory
+                )
+
                 _uiState.value = HomeUiState.Success(
                     energyLevel = energyLevel,
                     lastSleepSession = lastSession,
                     sleepAdvice = advice,
                     upcomingSleepTarget = adjustedUpcomingSleep,
                     napPrescription = napPrescription,
-                    sleepAdjustment = sleepAdjustment
+                    sleepAdjustment = sleepAdjustment,
+                    lightTherapyAdvice = lightTherapyAdvice
                 )
             }
         }
@@ -158,6 +173,7 @@ sealed interface HomeUiState {
         val sleepAdvice: SleepAdvice,
         val upcomingSleepTarget: ClosedRange<LocalDateTime>? = null,
         val napPrescription: NapPrescription? = null,
-        val sleepAdjustment: SleepAdjustment? = null
+        val sleepAdjustment: SleepAdjustment? = null,
+        val lightTherapyAdvice: LightTherapyAdvice? = null
     ) : HomeUiState
 }

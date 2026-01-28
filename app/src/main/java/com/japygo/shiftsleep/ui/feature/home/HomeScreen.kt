@@ -38,6 +38,10 @@ import com.japygo.shiftsleep.domain.model.AdjustmentType
 import com.japygo.shiftsleep.domain.model.AdjustmentReason
 import com.japygo.shiftsleep.domain.model.NapReason
 import com.japygo.shiftsleep.domain.model.NapType
+import com.japygo.shiftsleep.domain.model.LightTherapyAdvice
+import com.japygo.shiftsleep.domain.model.LightTherapyType
+import com.japygo.shiftsleep.domain.model.LightTherapyTiming
+import com.japygo.shiftsleep.domain.model.LightTherapyReason
 @Composable
 fun HomeScreen(
     onNavigateToSleep: () -> Unit,
@@ -175,6 +179,13 @@ fun HomeContent(
                     prescription = it,
                     onSetAlarmFallback = onSetAlarmFallback
                 )
+            }
+        }
+
+        // 2.6 Phototherapy Card
+        item {
+            state.lightTherapyAdvice?.let { advice ->
+                LightTherapyCard(advice)
             }
         }
 
@@ -475,6 +486,62 @@ fun getNapTypeDescription(type: NapType): String {
         NapType.MICRO_NAP -> stringResource(R.string.nap_type_micro)
         NapType.POWER_NAP -> stringResource(R.string.nap_type_power)
         NapType.FULL_CYCLE -> stringResource(R.string.nap_type_full)
+    }
+}
+
+@Composable
+fun LightTherapyCard(advice: LightTherapyAdvice) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (advice.type == LightTherapyType.SEEK_LIGHT) "☀️" else "🕶️",
+                    style = MaterialTheme.typography.displaySmall
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Text(
+                        text = stringResource(R.string.pt_title),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = when (advice.timing) {
+                            LightTherapyTiming.WakeUp -> stringResource(R.string.pt_timing_wake_up)
+                            LightTherapyTiming.Evening -> stringResource(R.string.pt_timing_evening)
+                            LightTherapyTiming.PostWork -> stringResource(R.string.pt_timing_post_work)
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            val message = when (advice.reason) {
+                LightTherapyReason.CircadianAdvance -> stringResource(R.string.pt_reason_advance, advice.durationMinutes)
+                LightTherapyReason.CircadianDelay -> stringResource(R.string.pt_reason_delay, advice.durationMinutes)
+                LightTherapyReason.Alertness -> stringResource(R.string.pt_reason_alertness, advice.durationMinutes)
+                LightTherapyReason.MelatoninPreservation -> stringResource(R.string.pt_reason_melatonin)
+            }
+            
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+            )
+        }
     }
 }
 

@@ -89,4 +89,15 @@
     <string name="nap_reason_micro_fatigue">Micro Nap for minor fatigue</string>
     <string name="nap_reason_power_recovery">Power Nap for recovery without inertia</string>
     <string name="nap_reason_full_restoration">Full Cycle for deep restoration</string>
+
+    <!-- Phototherapy -->
+    <string name="pt_title">Light Exposure Guide</string>
+    <string name="pt_timing_wake_up">Immediately upon waking</string>
+    <string name="pt_timing_evening">Evening (3-4h before bed)</string>
+    <string name="pt_timing_post_work">After work</string>
+    
+    <string name="pt_reason_advance">Get sunlight for %d min after waking. Helps advance to day mode.</string>
+    <string name="pt_reason_delay">Spend %d min under bright light in evening. Helps adapt to night shift.</string>
+    <string name="pt_reason_alertness">Get sunlight for %d min after waking. Boosts alertness.</string>
+    <string name="pt_reason_melatonin">Wear sunglasses to avoid light. Helps preserve melatonin.</string>
 </resources>
