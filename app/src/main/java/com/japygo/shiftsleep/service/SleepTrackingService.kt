@@ -56,6 +56,9 @@ class SleepTrackingService : Service() {
     @Inject
     lateinit var userPreferencesRepository: UserPreferencesRepository
 
+    @Inject
+    lateinit var sleepScoreCalculator: com.japygo.shiftsleep.domain.util.SleepScoreCalculator
+
     private var wakeLock: PowerManager.WakeLock? = null
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -244,14 +247,40 @@ class SleepTrackingService : Service() {
         val endTime = LocalDateTime.now()
         val startTime = sessionStartTime ?: endTime.minusHours(8)
         
+        // Calculate Target Sleep Duration (minutes)
+        // If targetWakeUpTime was set, use it. Otherwise default to 8 hours (480 min).
+        // targetSleepMinutes = Duration(startTime, targetWakeUpTime)
+        
+        val targetMinutes = if (targetWakeUpTime != null && targetWakeUpTime!!.isAfter(startTime)) {
+            java.time.temporal.ChronoUnit.MINUTES.between(startTime, targetWakeUpTime).toInt()
+        } else {
+            480 // Default 8 hours
+        }
+
         serviceScope.launch {
             val logsToSave = sleepLogs.toList()
+            
+            // Calculate Score
+            val scoreResult = sleepScoreCalculator.calculate(
+                startTime = startTime,
+                endTime = endTime,
+                logs = logsToSave,
+                snoringMinutes = accumulatedSnoringMinutes,
+                noiseEvents = accumulatedNoiseEvents,
+                targetSleepMinutes = targetMinutes
+            )
+            
+            // We need to update SleepRepository to accept the calculated score components
+            // Currently saveSession signature might not match. I'll need to update Repository interface/impl too.
+            // For now, let's assume I will update it.
+            
             sleepRepository.saveSession(
-                startTime, 
-                endTime, 
-                logsToSave, 
-                accumulatedSnoringMinutes, 
-                accumulatedNoiseEvents
+                startTime = startTime, 
+                endTime = endTime, 
+                logs = logsToSave, 
+                snoringMinutes = accumulatedSnoringMinutes, 
+                noiseEvents = accumulatedNoiseEvents,
+                scoreResult = scoreResult
             )
         }
     }

@@ -8,11 +8,14 @@ import java.time.LocalDateTime
 interface SleepRepository {
     fun getAllSessions(): Flow<List<SleepSessionEntity>>
     suspend fun getSessionById(id: Long): SleepSessionEntity?
+    suspend fun getLastSession(): SleepSessionEntity?
+    fun getLastSessionFlow(): Flow<SleepSessionEntity?>
     suspend fun saveSession(
         startTime: LocalDateTime, 
         endTime: LocalDateTime, 
         logs: List<SleepLogEntity>,
         snoringMinutes: Int = 0,
-        noiseEvents: Int = 0
+        noiseEvents: Int = 0,
+        scoreResult: com.japygo.shiftsleep.domain.util.SleepScoreCalculator.ScoreResult
     ): Long
 }

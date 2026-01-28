@@ -21,27 +21,21 @@ class SleepAnalysisViewModel @Inject constructor(
     val uiState = _uiState.asStateFlow()
 
     init {
-        // For MVP, load the most recent session
         loadMostRecentSession()
     }
 
     private fun loadMostRecentSession() {
         viewModelScope.launch {
-            sleepRepository.getAllSessions().collect { sessions ->
-                if (sessions.isNotEmpty()) {
-                    val latestSession = sessions.first()
-                    // Ideally, Repository or DAO should provide logs with session, 
-                    // but for now we might need to fetch logs separately or extend DAO.
-                    // Assuming for now session entity has enough or we don't display detailed logs yet?
-                    // Wait, plan said "Detailed logs". DAOs usually separate them.
-                    // SleepRepository interface needs getLogs method or getSessionWithLogs.
-                    // For MVP simplicity, let's just show Session summary first or assume we fetch logs?
-                    // Let's stick to session summary for the first step and update repo if needed.
-                    // Actually, let's stick to just showing the score and basic session info first.
-                    _uiState.value = SleepSessionUiState.Success(latestSession)
+            try {
+                val session = sleepRepository.getLastSession()
+                if (session != null) {
+                    _uiState.value = SleepSessionUiState.Success(session)
                 } else {
                     _uiState.value = SleepSessionUiState.Empty
                 }
+            } catch (e: Exception) {
+                // Handle error state if needed, or just Empty
+                _uiState.value = SleepSessionUiState.Empty
             }
         }
     }

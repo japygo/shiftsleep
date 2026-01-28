@@ -52,8 +52,8 @@ class HomeViewModel @Inject constructor(
 
     private fun loadHomeData() {
         viewModelScope.launch {
-            sleepRepository.getAllSessions().collect { sessions ->
-                val lastSession = sessions.firstOrNull()
+            sleepRepository.getLastSessionFlow().collect { lastSession ->
+                // lastSession can be null if no data yet
                 val advice = sleepAdviceUseCase(lastSession)
                 
                 // Simple energy calculation mock
@@ -143,7 +143,7 @@ class HomeViewModel @Inject constructor(
                     else -> SleepWarningStatus.None
                 }
 
-                val swsdType = checkSWSDUseCase(sessions)
+                val swsdType = checkSWSDUseCase(listOfNotNull(lastSession))
 
                 _uiState.value = HomeUiState.Success(
                     energyLevel = energyLevel,

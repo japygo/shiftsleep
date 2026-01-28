@@ -23,6 +23,12 @@ interface SleepDao {
     @Query("SELECT * FROM sleep_sessions WHERE id = :id")
     suspend fun getSessionById(id: Long): SleepSessionEntity?
 
+    @Query("SELECT * FROM sleep_sessions ORDER BY endTime DESC LIMIT 1")
+    suspend fun getLastSession(): SleepSessionEntity?
+
+    @Query("SELECT * FROM sleep_sessions ORDER BY endTime DESC LIMIT 1")
+    fun getLastSessionFlow(): Flow<SleepSessionEntity?>
+
     @Query("SELECT * FROM sleep_logs WHERE sessionId = :sessionId ORDER BY timestamp ASC")
     suspend fun getLogsForSession(sessionId: Long): List<SleepLogEntity>
     
