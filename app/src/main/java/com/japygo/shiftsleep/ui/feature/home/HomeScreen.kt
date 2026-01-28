@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import java.time.format.DateTimeFormatter
+import java.time.LocalTime
 
 import androidx.compose.ui.platform.LocalContext
 import android.content.Intent
@@ -31,6 +32,8 @@ import android.net.Uri
 import android.view.View
 import androidx.compose.ui.res.stringResource
 import com.japygo.shiftsleep.R
+import android.provider.AlarmClock
+import com.japygo.shiftsleep.domain.model.NapPrescription
 @Composable
 fun HomeScreen(
     onNavigateToSleep: () -> Unit,
@@ -80,7 +83,8 @@ fun HomeScreen(
                     HomeContent(
                         state = state,
                         onNavigateToSleep = onNavigateToSleep,
-                        onNavigateToSchedule = onNavigateToSchedule
+                        onNavigateToSchedule = onNavigateToSchedule,
+                        onSetAlarmFallback = { time -> viewModel.scheduleNapAlarm(time) }
                     )
                 }
             }
@@ -92,7 +96,8 @@ fun HomeScreen(
 fun HomeContent(
     state: HomeUiState.Success,
     onNavigateToSleep: () -> Unit,
-    onNavigateToSchedule: () -> Unit
+    onNavigateToSchedule: () -> Unit,
+    onSetAlarmFallback: (LocalTime) -> Unit
 ) {
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -156,6 +161,16 @@ fun HomeContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            }
+        }
+
+        // 2.5 Nap Suggestion Card
+        item {
+            state.napPrescription?.let {
+                NapSuggestionCard(
+                    prescription = it,
+                    onSetAlarmFallback = onSetAlarmFallback
+                )
             }
         }
 
@@ -341,6 +356,80 @@ fun HomeContent(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun NapSuggestionCard(
+    prescription: NapPrescription,
+    onSetAlarmFallback: (LocalTime) -> Unit
+) {
+    val context = LocalContext.current
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.Lightbulb, // Using Lightbulb as metaphor for energy/idea
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onTertiaryContainer
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.nap_recommendation_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            
+            Text(
+                text = "${prescription.type.description} (${prescription.duration} min)",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onTertiaryContainer
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Recommended at ${prescription.time.format(DateTimeFormatter.ofPattern("HH:mm"))}\n${prescription.message}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f)
+            )
+            
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            Button(
+                onClick = {
+                    val intent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
+                        putExtra(AlarmClock.EXTRA_MESSAGE, "ShiftSleep: ${prescription.type.description}")
+                        putExtra(AlarmClock.EXTRA_HOUR, prescription.time.hour)
+                        putExtra(AlarmClock.EXTRA_MINUTES, prescription.time.minute)
+                        putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+                        // Add flag to start in new task to prevent back stack issues
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    try {
+                        context.startActivity(intent)
+                        android.widget.Toast.makeText(context, "Alarm set for ${prescription.time}", android.widget.Toast.LENGTH_SHORT).show()
+                    } catch (e: android.content.ActivityNotFoundException) {
+                         // Fallback: Use internal AlarmScheduler to notify user
+                         onSetAlarmFallback(prescription.time)
+                         android.widget.Toast.makeText(context, "Using app notification for alarm", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.tertiaryContainer
+                ),
+                modifier = Modifier.align(Alignment.End)
+            ) {
+                Text(stringResource(R.string.nap_set_alarm))
             }
         }
     }

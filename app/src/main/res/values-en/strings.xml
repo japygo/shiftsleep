@@ -68,4 +68,8 @@
     <string name="dialog_tracking_stopped_message">The system stopped the app in the background. To ensure reliable sleep analysis, please set battery optimization to \"Unrestricted\".</string>
     <string name="dialog_action_settings">Settings</string>
     <string name="dialog_action_close">Close</string>
+
+    <!-- Nap Prescription -->
+    <string name="nap_recommendation_title">Recommended Nap</string>
+    <string name="nap_set_alarm">Set Alarm</string>
 </resources>

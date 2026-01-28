@@ -67,4 +67,8 @@
     <string name="dialog_tracking_stopped_message">시스템이 백그라운드에서 앱을 종료시켰습니다. 안정적인 수면 분석을 위해 배터리 최적화를 \"제한 없음\"으로 설정해주세요.</string>
     <string name="dialog_action_settings">설정하기</string>
     <string name="dialog_action_close">닫기</string>
+
+    <!-- Nap Prescription -->
+    <string name="nap_recommendation_title">맞춤 낮잠 처방</string>
+    <string name="nap_set_alarm">알람 설정</string>
 </resources>

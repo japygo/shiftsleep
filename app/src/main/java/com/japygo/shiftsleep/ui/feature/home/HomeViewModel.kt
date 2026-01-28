@@ -7,13 +7,17 @@ import com.japygo.shiftsleep.domain.repository.ScheduleRepository
 import com.japygo.shiftsleep.domain.repository.SleepRepository
 import com.japygo.shiftsleep.domain.usecase.SleepAdvice
 import com.japygo.shiftsleep.domain.usecase.SleepAdviceUseCase
+import com.japygo.shiftsleep.domain.usecase.NapPrescriptionUseCase
+import com.japygo.shiftsleep.domain.model.NapPrescription
 import com.japygo.shiftsleep.domain.util.SleepTargetCalculator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import javax.inject.Inject
 
 @HiltViewModel
@@ -21,6 +25,7 @@ class HomeViewModel @Inject constructor(
     private val sleepRepository: SleepRepository,
     private val scheduleRepository: ScheduleRepository,
     private val sleepAdviceUseCase: SleepAdviceUseCase,
+    private val napPrescriptionUseCase: NapPrescriptionUseCase,
     private val alarmScheduler: com.japygo.shiftsleep.domain.util.AlarmScheduler,
     private val userPreferencesRepository: com.japygo.shiftsleep.domain.repository.UserPreferencesRepository
 ) : ViewModel() {
@@ -54,11 +59,38 @@ class HomeViewModel @Inject constructor(
                     alarmScheduler.scheduleSleepReminder(it.start)
                 }
 
+                // Calculate Nap Prescription
+                val nextSchedule = scheduleRepository.getScheduleByDate(today) ?: scheduleRepository.getScheduleByDate(today.plusDays(1))
+                val nextWorkType = nextSchedule?.let { scheduleRepository.getWorkTypeById(it.workTypeId) }
+                
+                val hoursUntilWork = nextWorkType?.startTime?.let { startTime ->
+                    val nowVal = LocalTime.now()
+                    // Simple Diff for MVP (handling same day)
+                    if (startTime.isAfter(nowVal)) {
+                        Duration.between(nowVal, startTime).toHours().toInt()
+                    } else {
+                        // Assuming next day if start time is before now (e.g. 09:00 vs 20:00 now -> next day 09:00)
+                        24 - Duration.between(startTime, nowVal).toHours().toInt()
+                    }
+                } ?: 24 // Default to far away if no schedule
+
+                val sleepDebt = lastSession?.let {
+                   (480 - it.durationMinutes.toInt()) // Target 8h (480m) - Actual
+                } ?: 0
+
+                // TODO: Track "isNapTaken" in preferences later
+                val napPrescription = napPrescriptionUseCase(
+                    sleepDebt = maxOf(0, sleepDebt),
+                    hoursUntilWork = hoursUntilWork,
+                    isNapTaken = false
+                )
+
                 _uiState.value = HomeUiState.Success(
                     energyLevel = energyLevel,
                     lastSleepSession = lastSession,
                     sleepAdvice = advice,
-                    upcomingSleepTarget = upcomingSleep
+                    upcomingSleepTarget = upcomingSleep,
+                    napPrescription = napPrescription
                 )
             }
         }
@@ -84,6 +116,10 @@ class HomeViewModel @Inject constructor(
             userPreferencesRepository.setTrackingFailureOccurred(false)
         }
     }
+
+    fun scheduleNapAlarm(time: LocalTime) {
+        alarmScheduler.scheduleNapAlarm(time)
+    }
 }
 
 sealed interface HomeUiState {
@@ -92,6 +128,7 @@ sealed interface HomeUiState {
         val energyLevel: Int, // 0-100
         val lastSleepSession: SleepSessionEntity?,
         val sleepAdvice: SleepAdvice,
-        val upcomingSleepTarget: ClosedRange<LocalDateTime>? = null
+        val upcomingSleepTarget: ClosedRange<LocalDateTime>? = null,
+        val napPrescription: NapPrescription? = null
     ) : HomeUiState
 }

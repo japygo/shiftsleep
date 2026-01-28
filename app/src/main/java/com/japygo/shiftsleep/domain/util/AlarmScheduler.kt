@@ -60,4 +60,36 @@ class AlarmScheduler @Inject constructor(
             alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
         }
     }
+
+    fun scheduleNapAlarm(napTime: java.time.LocalTime) {
+        // Schedule for TODAY at napTime (if passed, assume tomorrow? No, nap implies soon)
+        // Logic: if time < now, assume tomorrow? 
+        // For Naps, usually it's "today".
+        var dateTime = java.time.LocalDate.now().atTime(napTime)
+        if (dateTime.isBefore(LocalDateTime.now())) {
+            dateTime = dateTime.plusDays(1)
+        }
+        
+        val intent = Intent(context, AlarmReceiver::class.java).apply {
+            action = AlarmReceiver.ACTION_NAP_ALARM
+        }
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            103, // ID for Nap Alarm
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val triggerAtMillis = dateTime.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+        // Use SetAlarmClock for high reliability if possible, or setExactAndAllowWhileIdle
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+            val alarmClockInfo = AlarmManager.AlarmClockInfo(triggerAtMillis, pendingIntent)
+            alarmManager.setAlarmClock(alarmClockInfo, pendingIntent)
+        } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+        } else {
+            alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+        }
+    }
 }
