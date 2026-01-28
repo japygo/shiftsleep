@@ -2,7 +2,7 @@ package com.japygo.shiftsleep.ui.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.japygo.shiftsleep.domain.repository.UserPreferencesRepository
+import com.japygo.shiftsleep.domain.repository.*
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
@@ -11,7 +11,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    private val userPreferencesRepository: UserPreferencesRepository
+    private val userPreferencesRepository: UserPreferencesRepository,
+    private val sleepRepository: SleepRepository
 ) : ViewModel() {
 
     val userPreferences = userPreferencesRepository.getUserPreferences()
@@ -68,6 +69,18 @@ class SettingsViewModel @Inject constructor(
     fun toggleBedtimeNotification(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setBedtimeNotificationEnabled(enabled)
+        }
+    }
+
+    fun deleteAllSleepData() {
+        viewModelScope.launch {
+            sleepRepository.deleteAllSessions()
+        }
+    }
+
+    fun deleteOldSleepData(months: Int) {
+        viewModelScope.launch {
+            sleepRepository.deleteSessionsOlderThan(months)
         }
     }
 }

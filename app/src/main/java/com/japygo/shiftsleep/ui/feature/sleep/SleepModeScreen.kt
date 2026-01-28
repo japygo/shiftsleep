@@ -139,6 +139,7 @@ fun BatteryOptimizationCard(
     isOptimized: Boolean,
     onNavigateToSettings: () -> Unit
 ) {
+    val context = LocalContext.current
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -173,6 +174,23 @@ fun BatteryOptimizationCard(
                         stringResource(R.string.battery_optimize_desc),
                     style = MaterialTheme.typography.bodySmall
                 )
+                
+                Spacer(modifier = Modifier.height(4.dp))
+                
+                TextButton(
+                    onClick = {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://dontkillmyapp.com"))
+                        context.startActivity(intent)
+                    },
+                    contentPadding = PaddingValues(0.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.battery_optimize_dontkillmyapp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline
+                    )
+                }
             }
             if (!isOptimized) {
                 TextButton(onClick = onNavigateToSettings) {

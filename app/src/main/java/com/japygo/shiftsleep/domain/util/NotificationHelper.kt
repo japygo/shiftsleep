@@ -93,4 +93,23 @@ object NotificationHelper {
             .setAutoCancel(true)
             .build()
     }
+
+    fun buildLightTherapyNotification(context: Context): Notification {
+        val intent = Intent(context, MainActivity::class.java)
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            0,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE
+        )
+
+        return NotificationCompat.Builder(context, CHANNEL_REMINDER_ID)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle(context.getString(R.string.notification_light_title))
+            .setContentText(context.getString(R.string.notification_light_msg))
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+            .build()
+    }
 }

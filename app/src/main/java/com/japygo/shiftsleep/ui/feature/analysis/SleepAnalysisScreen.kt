@@ -30,6 +30,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.japygo.shiftsleep.R
 import com.japygo.shiftsleep.data.local.entity.SleepSessionEntity
+import com.japygo.shiftsleep.ui.components.*
 import java.time.format.DateTimeFormatter
 import kotlin.math.cos
 import kotlin.math.sin
@@ -90,6 +91,9 @@ fun SleepAnalysisScreen(
                     SleepSessionContent(
                         session = state.session,
                         logs = state.logs,
+                        napPrescription = state.napPrescription,
+                        lightTherapyAdvice = state.lightTherapyAdvice,
+                        caffeineLimitTime = state.caffeineLimitTime,
                         onDone = onNavigateBack
                     )
                 }
@@ -102,6 +106,9 @@ fun SleepAnalysisScreen(
 fun SleepSessionContent(
     session: SleepSessionEntity,
     logs: List<com.japygo.shiftsleep.data.local.entity.SleepLogEntity> = emptyList(),
+    napPrescription: com.japygo.shiftsleep.domain.model.NapPrescription? = null,
+    lightTherapyAdvice: com.japygo.shiftsleep.domain.model.LightTherapyAdvice? = null,
+    caffeineLimitTime: java.time.LocalDateTime? = null,
     onDone: () -> Unit
 ) {
     Column(
@@ -211,6 +218,28 @@ fun SleepSessionContent(
             modifier = Modifier.align(Alignment.Start)
         )
         SleepTimelineGraph(session, logs)
+
+        // 5. Prescription Cards (Only if score is low)
+        if (session.sleepScore < 70) {
+            Text(
+                text = "추천 재처방",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.Start)
+            )
+            
+            napPrescription?.let {
+                NapSuggestionCard(prescription = it, onSetAlarmFallback = {})
+            }
+            
+            lightTherapyAdvice?.let { advice ->
+                LightTherapyCard(advice = advice)
+            }
+            
+            caffeineLimitTime?.let { limitTime ->
+                CaffeineStatusCard(limitTime = limitTime)
+            }
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
 

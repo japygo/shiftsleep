@@ -130,6 +130,33 @@ class HomeViewModel @Inject constructor(
                     nextShift = nextShiftCategory
                 )
 
+                // Schedule Light Therapy Notification
+                if (userPreferencesRepository.getUserPreferences().firstOrNull()?.photoNotiEnabled == true) {
+                    val now = LocalDateTime.now()
+                    val scheduleTime = when (lightTherapyAdvice.timing) {
+                        com.japygo.shiftsleep.domain.model.LightTherapyTiming.WakeUp -> {
+                            // High priority: 30m after wake up. 
+                            // If user is already awake (Home screen), schedule soon if it's within 2h of wake up?
+                            // For simplicity, if it's WakeUp advice, schedule for 'now' if it's morning.
+                            if (now.hour in 5..11) now.plusMinutes(1) else null
+                        }
+                        com.japygo.shiftsleep.domain.model.LightTherapyTiming.Evening -> {
+                            // 3 hours before upcoming sleep
+                            adjustedUpcomingSleep?.start?.minusHours(3)
+                        }
+                        com.japygo.shiftsleep.domain.model.LightTherapyTiming.PostWork -> {
+                            // After work
+                            nextWorkType?.endTime?.let { today.atTime(it) }
+                        }
+                    }
+                    
+                    scheduleTime?.let {
+                        if (it.isAfter(now)) {
+                            alarmScheduler.scheduleLightTherapyReminder(it)
+                        }
+                    }
+                }
+
                 // Caffeine Logic
                 val caffeineLimitTime = adjustedUpcomingSleep?.start?.minusHours(6)
 

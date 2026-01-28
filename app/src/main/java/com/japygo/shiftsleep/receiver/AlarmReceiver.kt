@@ -13,14 +13,15 @@ class AlarmReceiver : BroadcastReceiver() {
         const val ACTION_SLEEP_REMINDER = "com.japygo.shiftsleep.action.SLEEP_REMINDER"
         const val ACTION_CAFFEINE_REMINDER = "com.japygo.shiftsleep.action.CAFFEINE_REMINDER"
         const val ACTION_NAP_ALARM = "com.japygo.shiftsleep.action.NAP_ALARM"
+        const val ACTION_LIGHT_THERAPY = "com.japygo.shiftsleep.action.LIGHT_THERAPY"
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             ACTION_CAFFEINE_REMINDER -> {
                 showNotification(
-                    context, 
-                    context.getString(R.string.notification_caffeine_title), 
+                    context,
+                    context.getString(R.string.notification_caffeine_title),
                     context.getString(R.string.notification_caffeine_msg)
                 )
             }
@@ -32,20 +33,25 @@ class AlarmReceiver : BroadcastReceiver() {
             ACTION_NAP_ALARM -> {
                 // High priority notification for Nap Wake Up
                 showNotification(
-                    context, 
-                    context.getString(R.string.notification_nap_title), 
-                    context.getString(R.string.notification_nap_msg), 
+                    context,
+                    context.getString(R.string.notification_nap_title),
+                    context.getString(R.string.notification_nap_msg),
                     highPriority = true
                 )
+            }
+            ACTION_LIGHT_THERAPY -> {
+                val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                val notification = NotificationHelper.buildLightTherapyNotification(context)
+                notificationManager.notify(2004, notification)
             }
         }
     }
     private fun showNotification(context: Context, title: String, message: String, highPriority: Boolean = false) {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        
+
         // Channel ID logic (simplified, assuming channels created in App)
-        val channelId = if (highPriority) "alarm_channel" else "reminder_channel"
-        
+        val channelId = if (highPriority) "channel_alarm" else "channel_reminder"
+
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(title)

@@ -47,4 +47,10 @@ interface SleepDao {
 
     @Query("SELECT SUM(targetSleepMinutes - durationMinutes) FROM sleep_sessions WHERE startTime >= :startTime")
     suspend fun getTotalSleepDebt(startTime: java.time.LocalDateTime): Long?
+
+    @Query("DELETE FROM sleep_sessions")
+    suspend fun deleteAllSessions()
+
+    @Query("DELETE FROM sleep_sessions WHERE startTime < :threshold")
+    suspend fun deleteSessionsBefore(threshold: java.time.LocalDateTime)
 }

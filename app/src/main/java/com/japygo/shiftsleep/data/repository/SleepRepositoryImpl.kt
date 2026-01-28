@@ -80,4 +80,13 @@ class SleepRepositoryImpl @Inject constructor(
         sleepDao.insertSessionWithLogs(entity, logs)
         return 0 // Dao doesn't return ID from transaction easily
     }
+
+    override suspend fun deleteAllSessions() {
+        sleepDao.deleteAllSessions()
+    }
+
+    override suspend fun deleteSessionsOlderThan(months: Int) {
+        val threshold = LocalDateTime.now().minusMonths(months.toLong())
+        sleepDao.deleteSessionsBefore(threshold)
+    }
 }

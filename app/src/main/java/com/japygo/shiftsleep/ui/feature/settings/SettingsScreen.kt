@@ -9,9 +9,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.japygo.shiftsleep.R
 
@@ -22,8 +24,45 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val preferences by viewModel.userPreferences.collectAsState()
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    
+    var showDeleteConfirm by remember { mutableStateOf<Int?>(null) } // null: none, -1: all, 6: 6 months
+
+    if (showDeleteConfirm != null) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = null },
+            title = { Text(stringResource(R.string.settings_delete_confirm_title)) },
+            text = { Text(stringResource(R.string.settings_delete_confirm_msg)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val months = showDeleteConfirm
+                        if (months == -1) viewModel.deleteAllSleepData()
+                        else if (months != null) viewModel.deleteOldSleepData(months)
+                        
+                        showDeleteConfirm = null
+                        val message = context.getString(R.string.settings_delete_success)
+                        scope.launch {
+                            snackbarHostState.showSnackbar(message)
+                        }
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text(stringResource(R.string.analysis_done)) // Or "Confirm" but reuse R.string.analysis_done? No, let's use a generic one if exists
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = null }) {
+                    Text(stringResource(R.string.dialog_action_close))
+                }
+            }
+        )
+    }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(R.string.settings_title)) },
@@ -178,6 +217,32 @@ fun SettingsScreen(
                         }
                     }
                 }
+            }
+
+            Divider(modifier = Modifier.padding(vertical = 8.dp))
+
+            // 5. Data Management Section
+            Text(
+                text = stringResource(R.string.settings_section_data),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold
+            )
+
+            OutlinedButton(
+                onClick = { showDeleteConfirm = 6 },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+            ) {
+                Text(stringResource(R.string.settings_delete_6mo))
+            }
+
+            Button(
+                onClick = { showDeleteConfirm = -1 },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+            ) {
+                Text(stringResource(R.string.settings_delete_all))
             }
         }
     }

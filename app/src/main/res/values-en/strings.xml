@@ -221,4 +221,13 @@
     <string name="battery_optimize_button">Go to Settings</string>
     <string name="battery_optimize_already_done">Battery optimization excluded (Recommended)</string>
 
+    <string name="settings_section_data">Data Management</string>
+    <string name="settings_delete_all">Delete all data</string>
+    <string name="settings_delete_6mo">Delete data older than 6 months</string>
+    <string name="settings_delete_confirm_title">Confirm Data Deletion</string>
+    <string name="settings_delete_confirm_msg">Are you sure you want to delete the data? This action cannot be undone.</string>
+    <string name="settings_delete_success">Data has been deleted.</string>
+    <string name="notification_light_title">Light Therapy Guide</string>
+    <string name="notification_light_msg">It\'s time to seek or block light. Check the app for detailed guidance.</string>
+    <string name="battery_optimize_dontkillmyapp">Manufacturer-specific guides (DontKillMyApp)</string>
 </resources>

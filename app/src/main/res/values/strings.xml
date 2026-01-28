@@ -220,5 +220,14 @@
     <string name="battery_optimize_desc">교대 근무 수면 패턴을 밤새 정확하게 측정하기 위해 배터리 최적화 제외 설정이 필요합니다.</string>
     <string name="battery_optimize_button">설정으로 이동</string>
     <string name="battery_optimize_already_done">시스템 최적화 제외 설정됨 (권장)</string>
-    
+
+    <string name="settings_section_data">데이터 관리</string>
+    <string name="settings_delete_all">모든 데이터 삭제</string>
+    <string name="settings_delete_6mo">6개월 이전 데이터 삭제</string>
+    <string name="settings_delete_confirm_title">데이터 삭제 확인</string>
+    <string name="settings_delete_confirm_msg">정말로 데이터를 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.</string>
+    <string name="settings_delete_success">데이터가 삭제되었습니다.</string>
+    <string name="notification_light_title">광노출 가이드</string>
+    <string name="notification_light_msg">지금은 빛을 쬐거나 차단해야 하는 시간입니다. 앱에서 상세 가이드를 확인하세요.</string>
+    <string name="battery_optimize_dontkillmyapp">제조사별 설정 가이드 (DontKillMyApp)</string>
 </resources>

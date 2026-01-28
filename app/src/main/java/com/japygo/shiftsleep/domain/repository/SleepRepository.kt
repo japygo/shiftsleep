@@ -12,8 +12,8 @@ interface SleepRepository {
     fun getLastSessionFlow(): Flow<SleepSessionEntity?>
     suspend fun getRecentSessions(limit: Int): List<SleepSessionEntity>
     suspend fun saveSession(
-        startTime: LocalDateTime, 
-        endTime: LocalDateTime, 
+        startTime: LocalDateTime,
+        endTime: LocalDateTime,
         logs: List<SleepLogEntity>,
         snoringMinutes: Int = 0,
         noiseEvents: Int = 0,
@@ -24,4 +24,6 @@ interface SleepRepository {
     suspend fun getAverageSleepScore(startTime: LocalDateTime): Double?
     suspend fun getTotalSleepDebt(startTime: LocalDateTime): Long?
     suspend fun getSessionLogs(sessionId: Long): List<SleepLogEntity>
+    suspend fun deleteAllSessions()
+    suspend fun deleteSessionsOlderThan(months: Int)
 }
