@@ -80,8 +80,7 @@ class ScheduleViewModel @Inject constructor(
         }
     }
 
-    fun onWorkTypeSelected(workType: WorkTypeEntity) {
-        val date = _selectedDate.value
+    fun onWorkTypeSelected(workType: WorkTypeEntity, date: LocalDate = _selectedDate.value) {
         viewModelScope.launch {
             val schedule = ScheduleEntity(
                 date = date.format(DateTimeFormatter.ISO_LOCAL_DATE),

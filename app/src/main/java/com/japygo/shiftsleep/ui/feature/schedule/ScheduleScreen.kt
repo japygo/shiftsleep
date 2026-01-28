@@ -36,6 +36,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 
+enum class ScheduleViewMode {
+    CALENDAR, WEEKLY
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScheduleScreen(
@@ -48,6 +52,7 @@ fun ScheduleScreen(
 
     var showBottomSheet by remember { mutableStateOf(false) }
     var showAddWorkTypeDialog by remember { mutableStateOf(false) }
+    var viewMode by remember { mutableStateOf(ScheduleViewMode.CALENDAR) }
     val errorString by viewModel.error.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     
@@ -98,72 +103,106 @@ fun ScheduleScreen(
                 modifier = Modifier.padding(bottom = 24.dp)
             )
 
-            // 1. Simple Calendar View
-            CalendarView(
-                selectedDate = selectedDate,
-                onDateSelected = { viewModel.onDateSelected(it) },
-                getWorkIcon = ::getWorkTypeForDate,
-                getWorkColor = ::getWorkColorForDate
-            )
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            // 2. Date Display
-            val dateText = selectedDate.format(DateTimeFormatter.ofPattern("M/d (E)", Locale.getDefault()))
-            
-            Text(
-                text = dateText,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(bottom = 16.dp)
-            )
-
-            // 3. Select Work Type
-            Text(
-                text = stringResource(R.string.select_work_type_title),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                modifier = Modifier.padding(bottom = 12.dp)
-            )
-
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            // 1. View Mode Toggle
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 16.dp),
+                horizontalArrangement = Arrangement.End
             ) {
-                items(workTypes) { workType ->
-                    WorkTypeItem(
-                        workType = workType,
-                        isSelected = schedules.any { it.date == selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE) && it.workTypeId == workType.id },
-                        onClick = { viewModel.onWorkTypeSelected(workType) }
-                    )
-                }
-                
-                item {
-                    Box(
-                        modifier = Modifier
-                            .width(80.dp)
-                            .height(100.dp) // Approximate height to match items
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .clickable { showAddWorkTypeDialog = true },
-                        contentAlignment = Alignment.Center
+                SingleChoiceSegmentedButtonRow {
+                    SegmentedButton(
+                        selected = viewMode == ScheduleViewMode.CALENDAR,
+                        onClick = { viewMode = ScheduleViewMode.CALENDAR },
+                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = "Add Work Type",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Text(stringResource(R.string.schedule_mode_calendar))
+                    }
+                    SegmentedButton(
+                        selected = viewMode == ScheduleViewMode.WEEKLY,
+                        onClick = { viewMode = ScheduleViewMode.WEEKLY },
+                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
+                    ) {
+                        Text(stringResource(R.string.schedule_mode_weekly))
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            if (viewMode == ScheduleViewMode.CALENDAR) {
+                // 2. Simple Calendar View
+                CalendarView(
+                    selectedDate = selectedDate,
+                    onDateSelected = { viewModel.onDateSelected(it) },
+                    getWorkIcon = ::getWorkTypeForDate,
+                    getWorkColor = ::getWorkColorForDate
+                )
 
-            // 4. Target Sleep Detail & Adjustment
-            val currentSchedule = schedules.find { it.date == selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE) }
-            if (currentSchedule != null) {
-                TargetSleepCard(
-                    schedule = currentSchedule,
-                    onAdjustClick = { showBottomSheet = true }
+                Spacer(modifier = Modifier.height(32.dp))
+
+                // 3. Date Display
+                val dateText = selectedDate.format(DateTimeFormatter.ofPattern("M/d (E)", Locale.getDefault()))
+                
+                Text(
+                    text = dateText,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(bottom = 16.dp)
+                )
+
+                // 4. Select Work Type
+                Text(
+                    text = stringResource(R.string.select_work_type_title),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    modifier = Modifier.padding(bottom = 12.dp)
+                )
+
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(workTypes) { workType ->
+                        WorkTypeItem(
+                            workType = workType,
+                            isSelected = schedules.any { it.date == selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE) && it.workTypeId == workType.id },
+                            onClick = { viewModel.onWorkTypeSelected(workType) }
+                        )
+                    }
+                    
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .width(80.dp)
+                                .height(100.dp) // Approximate height to match items
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .clickable { showAddWorkTypeDialog = true },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = "Add Work Type",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(32.dp))
+
+                // 5. Target Sleep Detail & Adjustment
+                val currentSchedule = schedules.find { it.date == selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE) }
+                if (currentSchedule != null) {
+                    TargetSleepCard(
+                        schedule = currentSchedule,
+                        onAdjustClick = { showBottomSheet = true }
+                    )
+                }
+            } else {
+                // Weekly View
+                WeeklyScheduleView(
+                    workTypes = workTypes,
+                    schedules = schedules,
+                    onWorkTypeSelected = { workType, date -> viewModel.onWorkTypeSelected(workType, date) }
                 )
             }
         }
@@ -431,6 +470,106 @@ fun CalendarView(
                         if (workColor != Color.Transparent) {
                             Spacer(modifier = Modifier.height(2.dp))
                             Box(modifier = Modifier.size(4.dp).background(workColor, CircleShape))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun WeeklyScheduleView(
+    workTypes: List<WorkTypeEntity>,
+    schedules: List<ScheduleEntity>,
+    onWorkTypeSelected: (WorkTypeEntity, LocalDate) -> Unit
+) {
+    var startOfWeek by remember { mutableStateOf(LocalDate.now().with(java.time.DayOfWeek.MONDAY)) }
+    val days = (0..6).map { startOfWeek.plusDays(it.toLong()) }
+    
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = { startOfWeek = startOfWeek.plusWeeks(-1) }) {
+                Text("<")
+            }
+            val weekTitle = if (startOfWeek == LocalDate.now().with(java.time.DayOfWeek.MONDAY)) {
+                stringResource(R.string.schedule_this_week)
+            } else if (startOfWeek == LocalDate.now().with(java.time.DayOfWeek.MONDAY).plusWeeks(1)) {
+                stringResource(R.string.schedule_next_week)
+            } else {
+                "${startOfWeek.format(DateTimeFormatter.ofPattern("M/d"))} - ${startOfWeek.plusDays(6).format(DateTimeFormatter.ofPattern("M/d"))}"
+            }
+            Text(
+                text = weekTitle,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            TextButton(onClick = { startOfWeek = startOfWeek.plusWeeks(1) }) {
+                Text(">")
+            }
+        }
+        
+        androidx.compose.foundation.lazy.LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(bottom = 16.dp)
+        ) {
+            items(days) { date ->
+                val dateStr = date.format(DateTimeFormatter.ISO_LOCAL_DATE)
+                val currentSchedule = schedules.find { it.date == dateStr }
+                
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        ) {
+                            Text(
+                                text = date.format(DateTimeFormatter.ofPattern("E M/d")),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.width(70.dp)
+                            )
+                            
+                            if (currentSchedule != null) {
+                                val workType = workTypes.find { it.id == currentSchedule.workTypeId }
+                                if (workType != null) {
+                                    Surface(
+                                        color = Color(workType.color).copy(alpha = 0.2f),
+                                        shape = RoundedCornerShape(4.dp)
+                                    ) {
+                                        Text(
+                                            text = "${workType.icon} ${workType.name}",
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color(workType.color)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(workTypes) { workType ->
+                                val isSelected = currentSchedule?.workTypeId == workType.id
+                                FilterChip(
+                                    selected = isSelected,
+                                    onClick = { onWorkTypeSelected(workType, date) },
+                                    label = { Text(text = workType.icon, fontSize = 16.sp) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = Color(workType.color).copy(alpha = 0.4f),
+                                        selectedLabelColor = Color(workType.color)
+                                    )
+                                )
+                            }
                         }
                     }
                 }

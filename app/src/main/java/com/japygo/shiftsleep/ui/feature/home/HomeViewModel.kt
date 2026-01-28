@@ -144,7 +144,9 @@ class HomeViewModel @Inject constructor(
                     else -> SleepWarningStatus.None
                 }
 
-                val swsdType = checkSWSDUseCase(listOfNotNull(lastSession))
+                // SWSD Logic: Fetch last 7 sessions
+                val recentSessions = sleepRepository.getRecentSessions(7)
+                val swsdType = checkSWSDUseCase(recentSessions)
 
                 _uiState.value = HomeUiState.Success(
                     energyLevel = energyLevel,

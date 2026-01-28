@@ -138,6 +138,11 @@
     <string name="schedule_bedtime_label">취침 시간</string>
     <string name="schedule_waketime_label">기상 시간</string>
     <string name="schedule_save">저장</string>
+    <string name="schedule_mode_calendar">달력</string>
+    <string name="schedule_mode_weekly">일주일</string>
+    <string name="schedule_this_week">이번 주</string>
+    <string name="schedule_next_week">다음 주</string>
+    <string name="schedule_save_bulk">저장하기</string>
 
     <!-- Onboarding Step 3 -->
     <string name="onboarding_schedule_title">다가오는 근무 스케줄</string>

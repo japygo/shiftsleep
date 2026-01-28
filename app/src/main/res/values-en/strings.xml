@@ -140,6 +140,11 @@
     <string name="schedule_bedtime_label">Bedtime</string>
     <string name="schedule_waketime_label">Wake-up</string>
     <string name="schedule_save">Save</string>
+    <string name="schedule_mode_calendar">Calendar</string>
+    <string name="schedule_mode_weekly">Weekly</string>
+    <string name="schedule_this_week">This Week</string>
+    <string name="schedule_next_week">Next Week</string>
+    <string name="schedule_save_bulk">Save All</string>
 
     <!-- Onboarding Step 3 -->
     <string name="onboarding_schedule_title">Upcoming Work Schedule</string>

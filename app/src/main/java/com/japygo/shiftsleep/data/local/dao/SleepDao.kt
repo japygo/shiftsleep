@@ -42,6 +42,9 @@ interface SleepDao {
     @Query("SELECT AVG(sleepScore) FROM sleep_sessions WHERE startTime >= :startTime")
     suspend fun getAverageSleepScore(startTime: java.time.LocalDateTime): Double?
 
+    @Query("SELECT * FROM sleep_sessions ORDER BY endTime DESC LIMIT :limit")
+    suspend fun getRecentSessions(limit: Int): List<SleepSessionEntity>
+
     @Query("SELECT SUM(targetSleepMinutes - durationMinutes) FROM sleep_sessions WHERE startTime >= :startTime")
     suspend fun getTotalSleepDebt(startTime: java.time.LocalDateTime): Long?
 }

@@ -47,6 +47,10 @@ class SleepRepositoryImpl @Inject constructor(
         return sleepDao.getLogsForSession(sessionId)
     }
 
+    override suspend fun getRecentSessions(limit: Int): List<SleepSessionEntity> {
+        return sleepDao.getRecentSessions(limit)
+    }
+
     override suspend fun saveSession(
         startTime: LocalDateTime,
         endTime: LocalDateTime,

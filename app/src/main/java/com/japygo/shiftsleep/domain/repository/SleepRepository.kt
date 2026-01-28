@@ -10,6 +10,7 @@ interface SleepRepository {
     suspend fun getSessionById(id: Long): SleepSessionEntity?
     suspend fun getLastSession(): SleepSessionEntity?
     fun getLastSessionFlow(): Flow<SleepSessionEntity?>
+    suspend fun getRecentSessions(limit: Int): List<SleepSessionEntity>
     suspend fun saveSession(
         startTime: LocalDateTime, 
         endTime: LocalDateTime, 
