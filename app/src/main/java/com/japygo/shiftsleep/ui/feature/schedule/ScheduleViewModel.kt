@@ -27,11 +27,17 @@ class ScheduleViewModel @Inject constructor(
     private val getSchedulesUseCase: GetSchedulesUseCase,
     private val saveScheduleUseCase: SaveScheduleUseCase,
     private val updateScheduleTimesUseCase: UpdateScheduleTimesUseCase,
-    private val initializeDefaultWorkTypesUseCase: InitializeDefaultWorkTypesUseCase
+    private val initializeDefaultWorkTypesUseCase: InitializeDefaultWorkTypesUseCase,
+    private val addWorkTypeUseCase: com.japygo.shiftsleep.domain.usecase.schedule.AddWorkTypeUseCase
 ) : ViewModel() {
 
     private val _selectedDate = MutableStateFlow(LocalDate.now())
     val selectedDate = _selectedDate.asStateFlow()
+
+    private val _error = MutableStateFlow<String?>(null)
+    val error = _error.asStateFlow()
+    
+    fun clearError() { _error.value = null }
 
     // Load work types
     val workTypes: StateFlow<List<WorkTypeEntity>> = getWorkTypesUseCase()
@@ -84,6 +90,24 @@ class ScheduleViewModel @Inject constructor(
                 workTypeColor = workType.color
             )
             saveScheduleUseCase(schedule)
+        }
+    }
+
+    fun addWorkType(name: String, icon: String, startTime: java.time.LocalTime, color: Int) {
+        viewModelScope.launch {
+            try {
+                val workType = WorkTypeEntity(
+                    name = name,
+                    icon = icon,
+                    startTime = startTime,
+                    endTime = startTime.plusHours(9), // Default logic for now
+                    color = color,
+                    isSystemDefault = false
+                )
+                addWorkTypeUseCase(workType)
+            } catch (e: Exception) {
+                _error.value = e.message ?: "Failed to add work type"
+            }
         }
     }
 

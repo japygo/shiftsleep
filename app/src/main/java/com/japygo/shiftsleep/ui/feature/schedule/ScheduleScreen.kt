@@ -33,6 +33,7 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -46,6 +47,16 @@ fun ScheduleScreen(
     val schedules by viewModel.allSchedules.collectAsState()
 
     var showBottomSheet by remember { mutableStateOf(false) }
+    var showAddWorkTypeDialog by remember { mutableStateOf(false) }
+    val errorString by viewModel.error.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    
+    LaunchedEffect(errorString) {
+        errorString?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.clearError()
+        }
+    }
 
     // Filter schedules for the simplified calendar view
     fun getWorkTypeForDate(date: LocalDate): String? {
@@ -62,6 +73,7 @@ fun ScheduleScreen(
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onNavigateToSleep,
@@ -124,6 +136,24 @@ fun ScheduleScreen(
                         onClick = { viewModel.onWorkTypeSelected(workType) }
                     )
                 }
+                
+                item {
+                    Box(
+                        modifier = Modifier
+                            .width(80.dp)
+                            .height(100.dp) // Approximate height to match items
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable { showAddWorkTypeDialog = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = "Add Work Type",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(32.dp))
@@ -149,6 +179,16 @@ fun ScheduleScreen(
             },
             initialBedtime = currentSchedule.targetBedtime ?: selectedDate.atTime(0, 0),
             initialWaketime = currentSchedule.targetWaketime ?: selectedDate.atTime(8, 0)
+        )
+    }
+    
+    if (showAddWorkTypeDialog) {
+        AddWorkTypeDialog(
+            onDismiss = { showAddWorkTypeDialog = false },
+            onSave = { name, icon, startTime, color ->
+                viewModel.addWorkType(name, icon, startTime, color)
+                showAddWorkTypeDialog = false
+            }
         )
     }
 }
@@ -388,7 +428,8 @@ fun CalendarView(
                         if (workIcon != null) {
                             Text(text = workIcon, fontSize = 12.sp)
                         } 
-                        if (workColor != Color.Transparent && workIcon == null) {
+                        if (workColor != Color.Transparent) {
+                            Spacer(modifier = Modifier.height(2.dp))
                             Box(modifier = Modifier.size(4.dp).background(workColor, CircleShape))
                         }
                     }
@@ -418,11 +459,21 @@ fun WorkTypeItem(
             .padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = workType.icon,
-            fontSize = 32.sp,
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
+        Box(contentAlignment = Alignment.BottomEnd) {
+            Text(
+                text = workType.icon,
+                fontSize = 32.sp,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+            if (workType.color != Color.Transparent.toArgb()) {
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .background(Color(workType.color), CircleShape)
+                        .border(1.dp, MaterialTheme.colorScheme.surface, CircleShape)
+                )
+            }
+        }
         Text(
             text = workType.name,
             style = MaterialTheme.typography.bodySmall,

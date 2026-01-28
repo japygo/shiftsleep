@@ -178,4 +178,12 @@
 
     <!-- Sleep Mode New -->
     <string name="sleep_mode_slide_to_unlock">Slide to stop sleep</string>
+
+    <!-- Add Work Type Dialog -->
+    <string name="dialog_add_work_type_title">Add Work Type</string>
+    <string name="dialog_add_work_type_name_hint">Name (e.g. Morning Shift)</string>
+    <string name="dialog_add_work_type_icon">Icon</string>
+    <string name="dialog_add_work_type_time">Start Time</string>
+    <string name="dialog_add_work_type_color">Color</string>
+    <string name="dialog_add_work_type_add">Add</string>
 </resources>
