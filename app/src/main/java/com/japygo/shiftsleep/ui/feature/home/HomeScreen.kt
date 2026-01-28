@@ -34,6 +34,10 @@ import androidx.compose.ui.res.stringResource
 import com.japygo.shiftsleep.R
 import android.provider.AlarmClock
 import com.japygo.shiftsleep.domain.model.NapPrescription
+import com.japygo.shiftsleep.domain.model.AdjustmentType
+import com.japygo.shiftsleep.domain.model.AdjustmentReason
+import com.japygo.shiftsleep.domain.model.NapReason
+import com.japygo.shiftsleep.domain.model.NapType
 @Composable
 fun HomeScreen(
     onNavigateToSleep: () -> Unit,
@@ -213,6 +217,27 @@ fun HomeContent(
                             val start = state.upcomingSleepTarget.start
                             val end = state.upcomingSleepTarget.endInclusive
                             val formatter = DateTimeFormatter.ofPattern("HH:mm")
+
+                            // Adjustment Notice
+                            state.sleepAdjustment?.let { adjustment ->
+                                if (adjustment.type == AdjustmentType.ADVANCE) {
+                                    val message = when (val reason = adjustment.reason) {
+                                        is AdjustmentReason.HighDebt -> stringResource(R.string.adj_reason_high_debt, reason.debt, reason.advance)
+                                        is AdjustmentReason.ModerateDebt -> stringResource(R.string.adj_reason_moderate_debt)
+                                        is AdjustmentReason.NapRecovered -> stringResource(R.string.adj_reason_nap_recovered)
+                                        is AdjustmentReason.Optimal -> stringResource(R.string.adj_reason_optimal)
+                                    }
+                                    
+                                    Text(
+                                        text = "⚡ $message",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(bottom = 8.dp)
+                                    )
+                                }
+                            }
+                            
                             
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -390,24 +415,33 @@ fun NapSuggestionCard(
             Spacer(modifier = Modifier.height(12.dp))
             
             Text(
-                text = "${prescription.type.description} (${prescription.duration} min)",
+                text = "${getNapTypeDescription(prescription.type)} (${prescription.duration} min)",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onTertiaryContainer
             )
             Spacer(modifier = Modifier.height(4.dp))
+            
+            val reasonMessage = when (prescription.reason) {
+                NapReason.MicroAlertness -> stringResource(R.string.nap_reason_micro_alertness)
+                NapReason.MicroFatigue -> stringResource(R.string.nap_reason_micro_fatigue)
+                NapReason.PowerRecovery -> stringResource(R.string.nap_reason_power_recovery)
+                NapReason.FullRestoration -> stringResource(R.string.nap_reason_full_restoration)
+            }
+            
             Text(
-                text = "Recommended at ${prescription.time.format(DateTimeFormatter.ofPattern("HH:mm"))}\n${prescription.message}",
+                text = "Recommended at ${prescription.time.format(DateTimeFormatter.ofPattern("HH:mm"))}\n$reasonMessage",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f)
             )
             
             Spacer(modifier = Modifier.height(16.dp))
             
+            val napTypeDesc = getNapTypeDescription(prescription.type)
             Button(
                 onClick = {
                     val intent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
-                        putExtra(AlarmClock.EXTRA_MESSAGE, "ShiftSleep: ${prescription.type.description}")
+                        putExtra(AlarmClock.EXTRA_MESSAGE, "ShiftSleep: $napTypeDesc")
                         putExtra(AlarmClock.EXTRA_HOUR, prescription.time.hour)
                         putExtra(AlarmClock.EXTRA_MINUTES, prescription.time.minute)
                         putExtra(AlarmClock.EXTRA_SKIP_UI, true)
@@ -434,3 +468,13 @@ fun NapSuggestionCard(
         }
     }
 }
+
+@Composable
+fun getNapTypeDescription(type: NapType): String {
+    return when (type) {
+        NapType.MICRO_NAP -> stringResource(R.string.nap_type_micro)
+        NapType.POWER_NAP -> stringResource(R.string.nap_type_power)
+        NapType.FULL_CYCLE -> stringResource(R.string.nap_type_full)
+    }
+}
+

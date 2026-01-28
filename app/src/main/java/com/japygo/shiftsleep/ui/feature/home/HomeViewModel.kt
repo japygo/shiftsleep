@@ -8,11 +8,15 @@ import com.japygo.shiftsleep.domain.repository.SleepRepository
 import com.japygo.shiftsleep.domain.usecase.SleepAdvice
 import com.japygo.shiftsleep.domain.usecase.SleepAdviceUseCase
 import com.japygo.shiftsleep.domain.usecase.NapPrescriptionUseCase
+import com.japygo.shiftsleep.domain.usecase.MainSleepAdjustmentUseCase
 import com.japygo.shiftsleep.domain.model.NapPrescription
+import com.japygo.shiftsleep.domain.model.SleepAdjustment
+import com.japygo.shiftsleep.domain.model.AdjustmentType
 import com.japygo.shiftsleep.domain.util.SleepTargetCalculator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.LocalDate
@@ -26,6 +30,7 @@ class HomeViewModel @Inject constructor(
     private val scheduleRepository: ScheduleRepository,
     private val sleepAdviceUseCase: SleepAdviceUseCase,
     private val napPrescriptionUseCase: NapPrescriptionUseCase,
+    private val mainSleepAdjustmentUseCase: MainSleepAdjustmentUseCase,
     private val alarmScheduler: com.japygo.shiftsleep.domain.util.AlarmScheduler,
     private val userPreferencesRepository: com.japygo.shiftsleep.domain.repository.UserPreferencesRepository
 ) : ViewModel() {
@@ -78,19 +83,42 @@ class HomeViewModel @Inject constructor(
                    (480 - it.durationMinutes.toInt()) // Target 8h (480m) - Actual
                 } ?: 0
 
-                // TODO: Track "isNapTaken" in preferences later
+                // Check isNapTaken
+                val lastNapTime = userPreferencesRepository.lastNapTimestamp.firstOrNull() ?: 0L
+                val isNapTaken = LocalDate.ofEpochDay(lastNapTime / (24 * 60 * 60 * 1000)).isEqual(today) // Rough check if same day
+                // Better: Check if timestamp is within 'today' boundaries
+                // For now, let's use:
+                val lastNapDate = java.time.Instant.ofEpochMilli(lastNapTime).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                val actualIsNapTaken = lastNapDate.isEqual(today)
+
                 val napPrescription = napPrescriptionUseCase(
                     sleepDebt = maxOf(0, sleepDebt),
                     hoursUntilWork = hoursUntilWork,
-                    isNapTaken = false
+                    isNapTaken = actualIsNapTaken
                 )
+
+                // Main Sleep Adjustment
+                val sleepAdjustment = mainSleepAdjustmentUseCase(
+                    sleepDebt = maxOf(0, sleepDebt),
+                    isNapTaken = actualIsNapTaken
+                )
+                
+                // Construct final upcoming sleep logic
+                val adjustedUpcomingSleep = upcomingSleep?.let { range ->
+                    if (sleepAdjustment.type == AdjustmentType.ADVANCE) {
+                        range.start.minusMinutes(sleepAdjustment.advanceMinutes.toLong())..range.endInclusive
+                    } else {
+                        range
+                    }
+                }
 
                 _uiState.value = HomeUiState.Success(
                     energyLevel = energyLevel,
                     lastSleepSession = lastSession,
                     sleepAdvice = advice,
-                    upcomingSleepTarget = upcomingSleep,
-                    napPrescription = napPrescription
+                    upcomingSleepTarget = adjustedUpcomingSleep,
+                    napPrescription = napPrescription,
+                    sleepAdjustment = sleepAdjustment
                 )
             }
         }
@@ -129,6 +157,7 @@ sealed interface HomeUiState {
         val lastSleepSession: SleepSessionEntity?,
         val sleepAdvice: SleepAdvice,
         val upcomingSleepTarget: ClosedRange<LocalDateTime>? = null,
-        val napPrescription: NapPrescription? = null
+        val napPrescription: NapPrescription? = null,
+        val sleepAdjustment: SleepAdjustment? = null
     ) : HomeUiState
 }

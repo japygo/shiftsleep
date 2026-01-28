@@ -68,7 +68,23 @@
     <string name="dialog_action_settings">설정하기</string>
     <string name="dialog_action_close">닫기</string>
 
-    <!-- Nap Prescription -->
     <string name="nap_recommendation_title">맞춤 낮잠 처방</string>
     <string name="nap_set_alarm">알람 설정</string>
+    
+    <!-- Nap Types -->
+    <string name="nap_type_micro">Micro Nap - 빠른 각성</string>
+    <string name="nap_type_power">Power Nap - 피로 회복</string>
+    <string name="nap_type_full">Full Cycle - 깊은 회복</string>
+    
+    <!-- Sleep Adjustment Reasons -->
+    <string name="adj_reason_nap_recovered">낮잠으로 에너지를 회복했습니다. 기존 일정을 유지하세요.</string>
+    <string name="adj_reason_high_debt">수면 부채가 심각합니다 (%1$d분). 취침을 %2$d분 앞당기는 것을 권장합니다.</string>
+    <string name="adj_reason_moderate_debt">수면 부채가 있습니다. 취침을 30분 앞당기는 것을 권장합니다.</string>
+    <string name="adj_reason_optimal">현재 수면/근무 일정이 최적입니다.</string>
+
+    <!-- Nap Prescription Reasons -->
+    <string name="nap_reason_micro_alertness">빠른 각성을 위한 마이크로 낮잠 (Micro Nap)</string>
+    <string name="nap_reason_micro_fatigue">가벼운 피로 회복을 위한 마이크로 낮잠</string>
+    <string name="nap_reason_power_recovery">수면 관성 없는 피로 회복 (Power Nap)</string>
+    <string name="nap_reason_full_restoration">완전한 회복을 위한 풀 사이클 (Full Cycle)</string>
 </resources>

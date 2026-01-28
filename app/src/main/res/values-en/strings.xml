@@ -72,4 +72,21 @@
     <!-- Nap Prescription -->
     <string name="nap_recommendation_title">Recommended Nap</string>
     <string name="nap_set_alarm">Set Alarm</string>
+
+    <!-- Nap Types -->
+    <string name="nap_type_micro">Micro Nap - Quick Alertness</string>
+    <string name="nap_type_power">Power Nap - Recovery</string>
+    <string name="nap_type_full">Full Cycle - Deep Restoration</string>
+
+    <!-- Sleep Adjustment Reasons -->
+    <string name="adj_reason_nap_recovered">Energy recovered with nap. Maintain schedule.</string>
+    <string name="adj_reason_high_debt">High sleep debt (%1$d min). Advancing bedtime by %2$d min recommended.</string>
+    <string name="adj_reason_moderate_debt">Moderate sleep debt. Advancing bedtime by 30 min recommended.</string>
+    <string name="adj_reason_optimal">Schedule is optimal.</string>
+
+    <!-- Nap Prescription Reasons -->
+    <string name="nap_reason_micro_alertness">Micro Nap for quick alertness</string>
+    <string name="nap_reason_micro_fatigue">Micro Nap for minor fatigue</string>
+    <string name="nap_reason_power_recovery">Power Nap for recovery without inertia</string>
+    <string name="nap_reason_full_restoration">Full Cycle for deep restoration</string>
 </resources>

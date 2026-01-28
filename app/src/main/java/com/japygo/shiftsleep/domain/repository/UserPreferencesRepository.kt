@@ -15,4 +15,8 @@ interface UserPreferencesRepository {
 
     val trackingFailureOccurred: Flow<Boolean>
     suspend fun setTrackingFailureOccurred(occurred: Boolean)
+
+    // Nap Tracking
+    val lastNapTimestamp: Flow<Long>
+    suspend fun setLastNapTimestamp(timestamp: Long)
 }

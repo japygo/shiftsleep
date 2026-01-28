@@ -22,6 +22,7 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         val IS_SLEEP_TRACKING_ACTIVE = booleanPreferencesKey("is_sleep_tracking_active")
         val LAST_HEARTBEAT_TIMESTAMP = longPreferencesKey("last_heartbeat_timestamp")
         val TRACKING_FAILURE_OCCURRED = booleanPreferencesKey("tracking_failure_occurred")
+        val LAST_NAP_TIMESTAMP = longPreferencesKey("last_nap_timestamp")
     }
 
     override val isOnboardingCompleted: Flow<Boolean> = dataStore.data
@@ -73,6 +74,17 @@ class UserPreferencesRepositoryImpl @Inject constructor(
     override suspend fun setTrackingFailureOccurred(occurred: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.TRACKING_FAILURE_OCCURRED] = occurred
+        }
+    }
+
+    override val lastNapTimestamp: Flow<Long> = dataStore.data
+        .map { preferences ->
+            preferences[PreferencesKeys.LAST_NAP_TIMESTAMP] ?: 0L
+        }
+
+    override suspend fun setLastNapTimestamp(timestamp: Long) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.LAST_NAP_TIMESTAMP] = timestamp
         }
     }
 }

@@ -2,6 +2,7 @@ package com.japygo.shiftsleep.domain.usecase
 
 import com.japygo.shiftsleep.domain.model.NapPrescription
 import com.japygo.shiftsleep.domain.model.NapType
+import com.japygo.shiftsleep.domain.model.NapReason
 import java.time.LocalTime
 import javax.inject.Inject
 
@@ -22,20 +23,20 @@ class NapPrescriptionUseCase @Inject constructor() {
             hoursUntilWork in 2..3 -> Triple(
                 10,
                 NapType.MICRO_NAP,
-                "Micro Nap for quick alertness"
+                NapReason.MicroAlertness
             )
             hoursUntilWork in 3..5 -> {
                 if (sleepDebt < 60) {
-                    Triple(10, NapType.MICRO_NAP, "Micro Nap for minor fatigue")
+                    Triple(10, NapType.MICRO_NAP, NapReason.MicroFatigue)
                 } else {
-                    Triple(20, NapType.POWER_NAP, "Power Nap for recovery without inertia")
+                    Triple(20, NapType.POWER_NAP, NapReason.PowerRecovery)
                 }
             }
             hoursUntilWork >= 6 -> {
                 Triple(
                     90,
                     NapType.FULL_CYCLE,
-                    "Full Cycle for deep restoration"
+                    NapReason.FullRestoration
                 )
             }
             else -> return null
@@ -58,7 +59,7 @@ class NapPrescriptionUseCase @Inject constructor() {
             duration = duration,
             type = type,
             time = recommendedTime,
-            message = reason
+            reason = reason
         )
     }
 }
