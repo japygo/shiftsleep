@@ -6,6 +6,6 @@ interface SleepTrackingController {
     val isTracking: StateFlow<Boolean>
     val currentDecibel: StateFlow<Float>
     
-    fun startTracking()
+    fun startTracking(targetWakeUpTime: java.time.LocalDateTime? = null, smartWindowMinutes: Int = 30)
     fun stopTracking()
 }

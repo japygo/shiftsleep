@@ -12,6 +12,7 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
     <application
         android:name=".ShiftSleepApplication"
@@ -36,10 +37,19 @@
             </intent-filter>
         </activity>
         
+        <activity
+            android:name=".ui.feature.alarm.AlarmActivity"
+            android:exported="false"
+            android:showOnLockScreen="true"
+            android:turnScreenOn="true"
+            android:theme="@style/Theme.ShiftSleep" />
+
         <service
             android:name=".service.SleepTrackingService"
             android:foregroundServiceType="microphone"
             android:exported="false" />
+            
+        <receiver android:name=".receiver.AlarmReceiver" />
     </application>
 
 </manifest>

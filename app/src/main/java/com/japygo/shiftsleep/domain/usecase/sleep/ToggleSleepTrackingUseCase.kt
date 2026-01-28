@@ -6,9 +6,9 @@ import javax.inject.Inject
 class ToggleSleepTrackingUseCase @Inject constructor(
     private val controller: SleepTrackingController
 ) {
-    operator fun invoke(enable: Boolean) {
+    operator fun invoke(enable: Boolean, targetWakeUpTime: java.time.LocalDateTime? = null, smartWindowMinutes: Int = 30) {
         if (enable) {
-            controller.startTracking()
+            controller.startTracking(targetWakeUpTime, smartWindowMinutes)
         } else {
             controller.stopTracking()
         }

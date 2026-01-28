@@ -20,7 +20,8 @@ import javax.inject.Inject
 class HomeViewModel @Inject constructor(
     private val sleepRepository: SleepRepository,
     private val scheduleRepository: ScheduleRepository,
-    private val sleepAdviceUseCase: SleepAdviceUseCase
+    private val sleepAdviceUseCase: SleepAdviceUseCase,
+    private val alarmScheduler: com.japygo.shiftsleep.domain.util.AlarmScheduler
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
@@ -41,9 +42,14 @@ class HomeViewModel @Inject constructor(
                     maxOf(0, it.sleepScore - 10) 
                 } ?: 50 
 
-                // Calculate Upcoming Sleep
                 val today = LocalDate.now()
                 val upcomingSleep = findUpcomingSleep(today) ?: findUpcomingSleep(today.plusDays(1))
+
+                // Schedule Notifications
+                upcomingSleep?.let {
+                    alarmScheduler.scheduleCaffeineReminder(it.start)
+                    alarmScheduler.scheduleSleepReminder(it.start)
+                }
 
                 _uiState.value = HomeUiState.Success(
                     energyLevel = energyLevel,

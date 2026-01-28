@@ -10,10 +10,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
+import kotlinx.coroutines.launch
+
 @HiltViewModel
 class SleepViewModel @Inject constructor(
     private val toggleSleepTrackingUseCase: ToggleSleepTrackingUseCase,
-    private val observeTrackingStateUseCase: ObserveTrackingStateUseCase
+    private val observeTrackingStateUseCase: ObserveTrackingStateUseCase,
+    private val scheduleRepository: com.japygo.shiftsleep.domain.repository.ScheduleRepository
 ) : ViewModel() {
 
     val isTracking: StateFlow<Boolean> = observeTrackingStateUseCase.isTracking
@@ -23,6 +26,29 @@ class SleepViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0f)
 
     fun toggleTracking(enable: Boolean) {
-        toggleSleepTrackingUseCase(enable)
+        viewModelScope.launch {
+            if (enable) {
+                // Calculate Target
+                val now = java.time.LocalDateTime.now()
+                val today = now.toLocalDate()
+                val tomorrow = today.plusDays(1)
+                
+                var targetWindow = getTargetWindow(today)
+                if (targetWindow == null || targetWindow.endInclusive.isBefore(now)) {
+                    targetWindow = getTargetWindow(tomorrow)
+                }
+                
+                val wakeUpTime = targetWindow?.endInclusive
+                toggleSleepTrackingUseCase(true, wakeUpTime, 30)
+            } else {
+                toggleSleepTrackingUseCase(false)
+            }
+        }
+    }
+    
+    private suspend fun getTargetWindow(date: java.time.LocalDate): ClosedRange<java.time.LocalDateTime>? {
+        val schedule = scheduleRepository.getScheduleByDate(date)
+        val workType = schedule?.let { scheduleRepository.getWorkTypeById(it.workTypeId) }
+        return com.japygo.shiftsleep.domain.util.SleepTargetCalculator.calculateTargetSleepWindow(workType, date)
     }
 }

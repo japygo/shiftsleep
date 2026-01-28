@@ -1,11 +1,12 @@
 <resources>
     <string name="app_name">ShiftSleep</string>
-    <string name="schedule_screen_title">Shift Schedule</string>
-    <string name="select_work_type_title">Select Shift Type</string>
+    <string name="schedule_screen_title">Work Schedule</string>
+    <string name="select_work_type_title">Select Work Type</string>
     <string name="work_type_day">Day</string>
     <string name="work_type_evening">Evening</string>
     <string name="work_type_night">Night</string>
     <string name="work_type_off">Off</string>
+    
     <!-- Day Strings -->
     <string name="day_sun">Sun</string>
     <string name="day_mon">Mon</string>
@@ -14,7 +15,7 @@
     <string name="day_thu">Thu</string>
     <string name="day_fri">Fri</string>
     <string name="day_sat">Sat</string>
-
+    
     <!-- Sleep Mode -->
     <string name="sleep_mode_title">Sleep Mode</string>
     <string name="sleep_tracking_status">Tracking Sleep...</string>
@@ -22,9 +23,23 @@
     <string name="stop_tracking_button">Stop Tracking</string>
     <string name="back_button">Back</string>
     <string name="noise_level_label">Current Noise (dB)</string>
-
+    
     <!-- Notification -->
     <string name="notification_channel_name">Sleep Tracking Notification</string>
-    <string name="notification_channel_description">Shows notification when sleep tracking is active.</string>
+    <string name="notification_channel_description">Shows notification while tracking sleep.</string>
     <string name="notification_content_text">Tracking sleep...</string>
+    
+    <!-- Smart Alarm & Reminders -->
+    <string name="alarm_wake_up_message">Wake Up!</string>
+    <string name="alarm_dismiss_button">Dismiss</string>
+    <string name="channel_alarm_name">Alarm</string>
+    <string name="channel_alarm_desc">Channel for Alarm Notifications</string>
+    <string name="channel_reminder_name">Sleep Reminder</string>
+    <string name="channel_reminder_desc">Channel for Sleep Reminders</string>
+    <string name="notification_alarm_title">Smart Alarm</string>
+    <string name="notification_alarm_text">Time to wake up!</string>
+    <string name="notification_caffeine_title">Caffeine Cutoff</string>
+    <string name="notification_caffeine_text">Avoid caffeine now to ensure specific sleep quality later.</string>
+    <string name="notification_wind_down_title">Wind Down Time</string>
+    <string name="notification_wind_down_text">Your target bedtime is in 30 minutes. Time to prepare.</string>
 </resources>

@@ -15,9 +15,13 @@ class SleepTrackingControllerImpl @Inject constructor(
     override val isTracking: StateFlow<Boolean> = SleepTrackingService.isTracking
     override val currentDecibel: StateFlow<Float> = SleepTrackingService.currentDecibel
 
-    override fun startTracking() {
+    override fun startTracking(targetWakeUpTime: java.time.LocalDateTime?, smartWindowMinutes: Int) {
         val intent = Intent(context, SleepTrackingService::class.java).apply {
             action = SleepTrackingService.ACTION_START
+            if (targetWakeUpTime != null) {
+                putExtra(SleepTrackingService.EXTRA_TARGET_TIME, targetWakeUpTime.toString())
+            }
+            putExtra(SleepTrackingService.EXTRA_SMART_WINDOW, smartWindowMinutes)
         }
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             context.startForegroundService(intent)

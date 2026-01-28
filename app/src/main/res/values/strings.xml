@@ -27,4 +27,18 @@
     <string name="notification_channel_name">수면 측정 알림</string>
     <string name="notification_channel_description">수면 측정 중일 때 알림을 표시합니다.</string>
     <string name="notification_content_text">수면 측정 중입니다...</string>
+    
+    <!-- Smart Alarm & Reminders -->
+    <string name="alarm_wake_up_message">일어날 시간입니다!</string>
+    <string name="alarm_dismiss_button">해제</string>
+    <string name="channel_alarm_name">알람</string>
+    <string name="channel_alarm_desc">기상 알람을 위한 채널입니다.</string>
+    <string name="channel_reminder_name">수면 리마인더</string>
+    <string name="channel_reminder_desc">수면 준비 및 카페인 알림을 위한 채널입니다.</string>
+    <string name="notification_alarm_title">스마트 알람</string>
+    <string name="notification_alarm_text">기상 시간입니다! 상쾌한 아침을 맞이하세요.</string>
+    <string name="notification_caffeine_title">카페인 섭취 자제</string>
+    <string name="notification_caffeine_text">원활한 수면을 위해 지금부터 카페인 섭취를 피하는 것이 좋습니다.</string>
+    <string name="notification_wind_down_title">취침 준비 시간</string>
+    <string name="notification_wind_down_text">목표 취침 시간 30분 전입니다. 편안한 잠자리를 준비해보세요.</string>
 </resources>

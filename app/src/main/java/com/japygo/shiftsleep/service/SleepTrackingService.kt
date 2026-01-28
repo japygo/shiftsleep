@@ -52,11 +52,20 @@ class SleepTrackingService : Service() {
     private var sessionStartTime: LocalDateTime? = null
     private val sleepLogs = mutableListOf<com.japygo.shiftsleep.data.local.entity.SleepLogEntity>()
 
+    // Smart Alarm Data
+    private var targetWakeUpTime: LocalDateTime? = null
+    private var smartAlarmWindowMinutes: Long = 30
+    private var isSmartAlarmEnabled: Boolean = false
+    private var isAlarmTriggered: Boolean = false
+
     companion object {
         const val CHANNEL_ID = "sleep_tracking_channel"
         const val NOTIFICATION_ID = 1001
         const val ACTION_START = "ACTION_START"
         const val ACTION_STOP = "ACTION_STOP"
+        
+        const val EXTRA_TARGET_TIME = "EXTRA_TARGET_TIME" // ISO String
+        const val EXTRA_SMART_WINDOW = "EXTRA_SMART_WINDOW" // Int
 
         private val _isTracking = MutableStateFlow(false)
         val isTracking = _isTracking.asStateFlow()
@@ -74,7 +83,15 @@ class SleepTrackingService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_START -> startTracking()
+            ACTION_START -> {
+                val targetStr = intent.getStringExtra(EXTRA_TARGET_TIME)
+                if (targetStr != null) {
+                    targetWakeUpTime = LocalDateTime.parse(targetStr)
+                    isSmartAlarmEnabled = true
+                }
+                smartAlarmWindowMinutes = intent.getIntExtra(EXTRA_SMART_WINDOW, 30).toLong()
+                startTracking()
+            }
             ACTION_STOP -> stopTracking()
         }
         return START_STICKY
@@ -86,12 +103,32 @@ class SleepTrackingService : Service() {
         startForegroundService()
         _isTracking.value = true
         sessionStartTime = LocalDateTime.now()
+        isAlarmTriggered = false // Reset alarm state
         sleepLogs.clear()
         
         accelerometerManager.start()
         
         serviceScope.launch {
             accelerometerManager.movementFlow.collect { magnitude ->
+                // Smart Alarm Logic
+                if (isSmartAlarmEnabled && !isAlarmTriggered) {
+                    val now = LocalDateTime.now()
+                    val target = targetWakeUpTime
+                    
+                    if (target != null) {
+                        // Check if within window
+                        val windowStart = target.minusMinutes(smartAlarmWindowMinutes)
+                        val inWindow = now.isAfter(windowStart) && now.isBefore(target)
+                        val isOverdue = now.isAfter(target)
+                        
+                        // Condition 1: In window + Light Sleep (Movement)
+                        // Condition 2: Overdue (Fail-safe)
+                        if ((inWindow && magnitude > 1.2f) || isOverdue) {
+                            triggerAlarm()
+                        }
+                    }
+                }
+
                 if (magnitude > 1.2f) { 
                     sleepLogs.add(
                         com.japygo.shiftsleep.data.local.entity.SleepLogEntity(
@@ -216,5 +253,13 @@ class SleepTrackingService : Service() {
             }
         }
         return 0f
+    }
+    
+    private fun triggerAlarm() {
+        isAlarmTriggered = true
+        // Trigger generic Notification with Full Screen Intent (High Priority)
+        val notification = com.japygo.shiftsleep.domain.util.NotificationHelper.buildAlarmNotification(this)
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.notify(1002, notification)
     }
 }
