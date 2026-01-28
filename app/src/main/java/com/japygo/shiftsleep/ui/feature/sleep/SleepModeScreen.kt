@@ -40,6 +40,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.japygo.shiftsleep.R
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import androidx.compose.ui.draw.scale
 
 @Composable
 fun SlideToUnlockButton(
@@ -97,39 +98,90 @@ fun SlideToUnlockButton(
 
 @Composable
 fun WaveAnimation(decibel: Float) {
-    val infiniteTransition = rememberInfiniteTransition()
-    val scale by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.5f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2000),
-            repeatMode = androidx.compose.animation.core.RepeatMode.Restart
-        )
+    // Normalize decibel (approx 20-80dB range to 0.2-1.5 scale)
+    val targetScale = (decibel / 40f).coerceIn(0.5f, 2.0f)
+    
+    // Smoothly animate the scale based on decibel input
+    val animatedScale by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = targetScale,
+        animationSpec = tween(300), label = "scale"
     )
-    val alpha by infiniteTransition.animateFloat(
-        initialValue = 0.5f,
-        targetValue = 0f,
+
+    val infiniteTransition = rememberInfiniteTransition(label = "wave")
+    
+    // Create 3 phases for ripples
+    val phase1 by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(2000),
+            animation = tween(2000, easing = androidx.compose.animation.core.LinearEasing),
             repeatMode = androidx.compose.animation.core.RepeatMode.Restart
-        )
+        ),
+        label = "phase1"
     )
     
+    val phase2 by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2000, easing = androidx.compose.animation.core.LinearEasing),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Restart,
+            initialStartOffset = androidx.compose.animation.core.StartOffset(666)
+        ),
+        label = "phase2"
+    )
+    
+     val phase3 by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2000, easing = androidx.compose.animation.core.LinearEasing),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Restart, 
+            initialStartOffset = androidx.compose.animation.core.StartOffset(1333)
+        ),
+        label = "phase3"
+    )
+
     val lavender = Color(0xFFE6E6FA)
+    val baseRadius = 80.dp
 
     Box(contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.size(200.dp)) {
-            drawCircle(
-                color = lavender.copy(alpha = alpha),
-                radius = size.minDimension / 2 * scale
-            )
+        // Draw Ripples
+        Canvas(modifier = Modifier.size(300.dp)) {
+            val center = this.center
+            val maxRadius = size.minDimension / 2
+            
+            // Function to draw a ripple ring
+            fun drawRipple(progress: Float) {
+                val radius = (baseRadius.toPx() * animatedScale) + ((maxRadius - baseRadius.toPx()) * progress)
+                val alpha = (1f - progress).coerceIn(0f, 1f) * 0.5f
+                
+                drawCircle(
+                    color = lavender.copy(alpha = alpha),
+                    radius = radius,
+                    center = center
+                )
+            }
+            
+            drawRipple(phase1)
+            drawRipple(phase2)
+            drawRipple(phase3)
         }
         
+        // Central Core
         Box(
             modifier = Modifier
                 .size(100.dp)
+                .scale(animatedScale) // Pulse the core
                 .clip(CircleShape)
-                .background(lavender.copy(alpha = 0.8f))
+                .background(
+                    androidx.compose.ui.graphics.Brush.radialGradient(
+                        colors = listOf(
+                            lavender.copy(alpha = 0.9f),
+                            lavender.copy(alpha = 0.3f)
+                        )
+                    )
+                )
         )
     }
 }

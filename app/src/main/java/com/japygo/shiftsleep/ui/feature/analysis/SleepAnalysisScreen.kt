@@ -308,95 +308,149 @@ fun SleepTimelineGraph(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(120.dp)
-                .background(MaterialTheme.colorScheme.surfaceContainerLowest, RoundedCornerShape(8.dp)),
+                .height(180.dp)
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Text("No detailed log data", style = MaterialTheme.typography.bodySmall)
+            Text(
+                "No detailed log data available",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         return
     }
-    // Process logs: Filter Movement and Audio
-    // Normalize time to 0..1 based on session duration
+
     val startTime = session.startTime
-    val durationMin = session.durationMinutes.coerceAtLeast(1)
-    
-    Canvas(
+    val endTime = session.endTime
+    val totalMinutes = session.durationMinutes.coerceAtLeast(1)
+
+    // Colors - Defined outside Canvas (Composable scope)
+    val primaryColor = MaterialTheme.colorScheme.primary // Capture here
+    val deepColor = Color(0xFF3F51B5)
+    val lightColor = Color(0xFF03A9F4)
+    val awakeColor = Color(0xFFEF5350)
+    val snoreColor = Color(0xFFFFC107)
+    val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+    val textColor = MaterialTheme.colorScheme.onSurfaceVariant
+
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(150.dp)
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest, RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest, RoundedCornerShape(12.dp))
+            .padding(16.dp)
     ) {
-        val width = size.width
-        val height = size.height
-        
-        // Group logs into buckets (e.g., 5-minute buckets) for smoother graph
-        val buckets = 50 
-        val bucketWidth = width / buckets
-        val bucketDurationMinutes = durationMin.toDouble() / buckets
-        
-        for (i in 0 until buckets) {
-            val bucketStartMin = i * bucketDurationMinutes
-            val bucketEndMin = (i + 1) * bucketDurationMinutes
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(150.dp)
+        ) {
+            val width = size.width
+            val height = size.height
+            val bottomY = height
             
-            // Filter logs in this bucket
-            val logsInBucket = logs.filter { log ->
-                val logMin = java.time.temporal.ChronoUnit.MINUTES.between(startTime, log.timestamp)
-                logMin >= bucketStartMin && logMin < bucketEndMin
-            }
+            // Y-Axis Levels (3 Stages)
+            val stageHeight = height / 3
+            val awakeY = stageHeight * 0.5f
+            val lightY = stageHeight * 1.5f
+            val deepY = stageHeight * 2.5f
+
+            // Draw Grid Lines (Horizontal)
+            drawLine(gridColor, start = androidx.compose.ui.geometry.Offset(0f, stageHeight), end = androidx.compose.ui.geometry.Offset(width, stageHeight), strokeWidth = 1.dp.toPx())
+            drawLine(gridColor, start = androidx.compose.ui.geometry.Offset(0f, stageHeight * 2), end = androidx.compose.ui.geometry.Offset(width, stageHeight * 2), strokeWidth = 1.dp.toPx())
+
+            // Process Logs into Stages
+            val buckets = 60 
+            val bucketWidth = width / buckets
+            val bucketDurationMin = totalMinutes.toDouble() / buckets
             
-            val maxMovement = logsInBucket
-                .filter { it.type == com.japygo.shiftsleep.data.local.entity.LogType.MOVEMENT }
-                .maxOfOrNull { it.value } ?: 0f
+            val path = androidx.compose.ui.graphics.Path()
+            var firstPoint = true
+
+            for (i in 0 until buckets) {
+                val bucketStartMin = i * bucketDurationMin
+                val bucketEndMin = (i + 1) * bucketDurationMin
+
+                val logsInBucket = logs.filter { log ->
+                    val logMin = java.time.temporal.ChronoUnit.MINUTES.between(startTime, log.timestamp)
+                    logMin >= bucketStartMin && logMin < bucketEndMin
+                }
+
+                val maxMovement = logsInBucket
+                    .filter { it.type == com.japygo.shiftsleep.data.local.entity.LogType.MOVEMENT }
+                    .maxOfOrNull { it.value } ?: 0f
                 
-            val maxAudio = logsInBucket
-                .filter { it.type == com.japygo.shiftsleep.data.local.entity.LogType.AUDIO }
-                .maxOfOrNull { it.value } ?: 0f
-            
-            // Determine Color & Height
-            val activityScore = (maxMovement * 10) + (maxAudio / 2) // Rough heuristic
-            
-            val stageHeightRatio = when {
-                activityScore > 50 -> 0.2f // Awake/Disturbed
-                activityScore > 20 -> 0.5f // Light
-                else -> 0.9f // Deep
+                val yPos = when {
+                    maxMovement > 15f -> awakeY 
+                    maxMovement > 5f -> lightY  
+                    else -> deepY               
+                }
+
+                val xPos = i * bucketWidth + (bucketWidth / 2)
+
+                if (firstPoint) {
+                    path.moveTo(xPos, yPos)
+                    firstPoint = false
+                } else {
+                     path.lineTo(xPos, yPos)
+                }
+
+                val maxAudio = logsInBucket
+                    .filter { it.type == com.japygo.shiftsleep.data.local.entity.LogType.AUDIO }
+                    .maxOfOrNull { it.value } ?: 0f
+
+                if (maxAudio > 60f) { 
+                    drawCircle(
+                        color = snoreColor.copy(alpha = 0.8f),
+                        radius = 4.dp.toPx(),
+                        center = androidx.compose.ui.geometry.Offset(xPos, yPos)
+                    )
+                }
             }
-             
-            val color = when {
-                activityScore > 50 -> Color(0xFFEF5350) // Red (Awake/Noise)
-                activityScore > 20 -> Color(0xFF42A5F5) // Blue (Light)
-                else -> Color(0xFF3F51B5) // Indigo (Deep)
-            }
-            
-            val barHeight = height * stageHeightRatio
-            
-            drawRect(
-                color = color,
-                topLeft = androidx.compose.ui.geometry.Offset(i * bucketWidth, height - barHeight),
-                size = androidx.compose.ui.geometry.Size(bucketWidth - 1f, barHeight)
+
+            // Stroke Style for Graph Path
+            drawPath(
+                path = path,
+                color = primaryColor, // Use captured variable
+                style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
             )
         }
-    }
-    
-    // Legend
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        LegendItem(Color(0xFF3F51B5), stringResource(R.string.analysis_stage_deep))
-        Spacer(modifier = Modifier.width(16.dp))
-        LegendItem(Color(0xFF03A9F4), stringResource(R.string.analysis_stage_light))
-        Spacer(modifier = Modifier.width(16.dp))
-        LegendItem(Color(0xFFF44336), stringResource(R.string.analysis_stage_snore))
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Legend & X-Axis Labels Row
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(session.startTime.format(DateTimeFormatter.ofPattern("HH:mm")), style = MaterialTheme.typography.labelSmall, color = textColor)
+            Text("Total: ${session.durationMinutes / 60}h ${session.durationMinutes % 60}m", style = MaterialTheme.typography.labelSmall, color = textColor)
+            Text(session.endTime.format(DateTimeFormatter.ofPattern("HH:mm")), style = MaterialTheme.typography.labelSmall, color = textColor)
+        }
+        
+        Spacer(modifier = Modifier.height(8.dp))
+        
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            LegendItem(awakeColor, stringResource(R.string.analysis_stage_awake)) // "Awake"
+            Spacer(modifier = Modifier.width(16.dp))
+            LegendItem(lightColor, stringResource(R.string.analysis_stage_light))   // "Light"
+            Spacer(modifier = Modifier.width(16.dp))
+            LegendItem(deepColor, stringResource(R.string.analysis_stage_deep))    // "Deep"
+            Spacer(modifier = Modifier.width(16.dp))
+            LegendItem(snoreColor, stringResource(R.string.analysis_stage_snore))  // "Snore"
+        }
     }
 }
 
 @Composable
 fun LegendItem(color: Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(color))
+        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(color))
         Spacer(modifier = Modifier.width(4.dp))
-        Text(text = label, style = MaterialTheme.typography.labelSmall)
+        Text(text = label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
     }
 }

@@ -126,6 +126,7 @@
     <string name="analysis_stage_light">Light Sleep</string>
     <string name="analysis_stage_deep">Deep Sleep</string>
     <string name="analysis_stage_snore">Snoring</string>
+    <string name="analysis_stage_awake">Awake</string>
     <string name="analysis_done">Done</string>
 
     <!-- Schedule Adjustment -->

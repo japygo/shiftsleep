@@ -126,6 +126,7 @@
     <string name="analysis_stage_light">얕은 잠</string>
     <string name="analysis_stage_deep">깊은 잠</string>
     <string name="analysis_stage_snore">코골이</string>
+    <string name="analysis_stage_awake">깨어남</string>
     <string name="analysis_done">확인</string>
 
     <!-- Schedule Adjustment -->
