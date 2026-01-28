@@ -126,6 +126,9 @@ class HomeViewModel @Inject constructor(
                     nextShift = nextShiftCategory
                 )
 
+                // Caffeine Logic
+                val caffeineLimitTime = adjustedUpcomingSleep?.start?.minusHours(6)
+
                 _uiState.value = HomeUiState.Success(
                     energyLevel = energyLevel,
                     lastSleepSession = lastSession,
@@ -133,7 +136,8 @@ class HomeViewModel @Inject constructor(
                     upcomingSleepTarget = adjustedUpcomingSleep,
                     napPrescription = napPrescription,
                     sleepAdjustment = sleepAdjustment,
-                    lightTherapyAdvice = lightTherapyAdvice
+                    lightTherapyAdvice = lightTherapyAdvice,
+                    caffeineLimitTime = caffeineLimitTime
                 )
             }
         }
@@ -174,6 +178,7 @@ sealed interface HomeUiState {
         val upcomingSleepTarget: ClosedRange<LocalDateTime>? = null,
         val napPrescription: NapPrescription? = null,
         val sleepAdjustment: SleepAdjustment? = null,
-        val lightTherapyAdvice: LightTherapyAdvice? = null
+        val lightTherapyAdvice: LightTherapyAdvice? = null,
+        val caffeineLimitTime: LocalDateTime? = null
     ) : HomeUiState
 }

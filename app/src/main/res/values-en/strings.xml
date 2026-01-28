@@ -100,4 +100,8 @@
     <string name="pt_reason_delay">Spend %d min under bright light in evening. Helps adapt to night shift.</string>
     <string name="pt_reason_alertness">Get sunlight for %d min after waking. Boosts alertness.</string>
     <string name="pt_reason_melatonin">Wear sunglasses to avoid light. Helps preserve melatonin.</string>
+
+    <!-- Caffeine Guidance -->
+    <string name="caffeine_status_ok">☕ Caffeine OK</string>
+    <string name="caffeine_status_avoid">🚫 Avoid Caffeine (6h before bed)</string>
 </resources>

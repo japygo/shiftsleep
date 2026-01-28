@@ -98,4 +98,8 @@
     <string name="pt_reason_delay">저녁에 밝은 조명 아래서 %d분 보내세요. 야간 근무에 적응하기 쉬워집니다.</string>
     <string name="pt_reason_alertness">기상 후 %d분간 햇빛을 쬐세요. 더 또렷하게 깨어날 수 있습니다.</string>
     <string name="pt_reason_melatonin">선글라스를 착용하여 빛을 피하세요. 멜라토닌 분비를 돕습니다.</string>
+
+    <!-- Caffeine Guidance -->
+    <string name="caffeine_status_ok">☕ 카페인 섭취 가능</string>
+    <string name="caffeine_status_avoid">🚫 카페인 섭취 금지 (취침 6시간 전)</string>
 </resources>

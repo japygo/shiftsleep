@@ -189,6 +189,13 @@ fun HomeContent(
             }
         }
 
+        // 2.7 Caffeine Guidance
+        item {
+            state.caffeineLimitTime?.let { limitTime ->
+                CaffeineStatusCard(limitTime)
+            }
+        }
+
         // 3. Next Sleep Schedule Card (Primary Action)
         item {
             if (state.upcomingSleepTarget != null) {
@@ -541,6 +548,52 @@ fun LightTherapyCard(advice: LightTherapyAdvice) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
             )
+        }
+    }
+}
+
+@Composable
+fun CaffeineStatusCard(limitTime: java.time.LocalDateTime) {
+    val now = java.time.LocalDateTime.now()
+    val isCaffeineAllowed = now.isBefore(limitTime)
+    
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isCaffeineAllowed) 
+                MaterialTheme.colorScheme.secondaryContainer 
+            else 
+                MaterialTheme.colorScheme.errorContainer
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = if (isCaffeineAllowed) "☕" else "🚫",
+                style = MaterialTheme.typography.displaySmall
+            )
+            Spacer(modifier = Modifier.width(16.dp))
+            Column {
+                Text(
+                    text = if (isCaffeineAllowed) stringResource(R.string.caffeine_status_ok) else stringResource(R.string.caffeine_status_avoid),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isCaffeineAllowed) 
+                        MaterialTheme.colorScheme.onSecondaryContainer 
+                    else 
+                        MaterialTheme.colorScheme.onErrorContainer
+                )
+                Text(
+                    text = "Cutoff: ${limitTime.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (isCaffeineAllowed) 
+                        MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
+                    else 
+                        MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.8f)
+                )
+            }
         }
     }
 }
