@@ -12,6 +12,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.japygo.shiftsleep.ui.theme.ShiftSleepTheme
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -20,49 +22,65 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            ShiftSleepTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background,
-                ) {
-                    val navController = rememberNavController()
-                    NavHost(navController = navController, startDestination = "home") {
-                        composable("home") {
-                            com.japygo.shiftsleep.ui.feature.home.HomeScreen(
-                                onNavigateToSleep = {
-                                    navController.navigate("sleep_mode")
-                                },
-                                onNavigateToSchedule = {
-                                    navController.navigate("schedule")
-                                }
-                            )
-                        }
-                        composable("schedule") {
-                            com.japygo.shiftsleep.ui.feature.schedule.ScheduleScreen(
-                                onNavigateToSleep = {
-                                    navController.navigate("sleep_mode")
-                                }
-                            )
-                        }
-                        composable("sleep_mode") {
-                            com.japygo.shiftsleep.ui.feature.sleep.SleepModeScreen(
-                                onNavigateBack = {
-                                    navController.popBackStack()
-                                },
-                                onNavigateToAnalysis = {
-                                    // Pop sleep mode and go to analysis so back button goes to home
-                                    navController.navigate("sleep_analysis") {
-                                        popUpTo("home") { saveState = false }
+            val viewModel: MainViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+            val startDestination by viewModel.startDestination.collectAsState()
+            
+            if (startDestination == "loading") {
+                // Keep default splash or show loading
+            } else {
+                ShiftSleepTheme {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background,
+                    ) {
+                        val navController = rememberNavController()
+                        NavHost(navController = navController, startDestination = startDestination) {
+                            composable("onboarding") {
+                                com.japygo.shiftsleep.ui.feature.onboarding.OnboardingScreen(
+                                    onOnboardingFinished = {
+                                        navController.navigate("home") {
+                                            popUpTo("onboarding") { inclusive = true }
+                                        }
                                     }
-                                }
-                            )
-                        }
-                        composable("sleep_analysis") {
-                            com.japygo.shiftsleep.ui.feature.analysis.SleepAnalysisScreen(
-                                onNavigateBack = {
-                                    navController.popBackStack("home", inclusive = false)
-                                }
-                            )
+                                )
+                            }
+                            composable("home") {
+                                com.japygo.shiftsleep.ui.feature.home.HomeScreen(
+                                    onNavigateToSleep = {
+                                        navController.navigate("sleep_mode")
+                                    },
+                                    onNavigateToSchedule = {
+                                        navController.navigate("schedule")
+                                    }
+                                )
+                            }
+                            composable("schedule") {
+                                com.japygo.shiftsleep.ui.feature.schedule.ScheduleScreen(
+                                    onNavigateToSleep = {
+                                        navController.navigate("sleep_mode")
+                                    }
+                                )
+                            }
+                            composable("sleep_mode") {
+                                com.japygo.shiftsleep.ui.feature.sleep.SleepModeScreen(
+                                    onNavigateBack = {
+                                        navController.popBackStack()
+                                    },
+                                    onNavigateToAnalysis = {
+                                        // Pop sleep mode and go to analysis so back button goes to home
+                                        navController.navigate("sleep_analysis") {
+                                            popUpTo("home") { saveState = false }
+                                        }
+                                    }
+                                )
+                            }
+                            composable("sleep_analysis") {
+                                com.japygo.shiftsleep.ui.feature.analysis.SleepAnalysisScreen(
+                                    onNavigateBack = {
+                                        navController.popBackStack("home", inclusive = false)
+                                    }
+                                )
+                            }
                         }
                     }
                 }

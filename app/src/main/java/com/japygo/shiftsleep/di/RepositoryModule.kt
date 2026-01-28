@@ -23,4 +23,10 @@ abstract class RepositoryModule {
     abstract fun bindSleepRepository(
         sleepRepositoryImpl: com.japygo.shiftsleep.data.repository.SleepRepositoryImpl
     ): com.japygo.shiftsleep.domain.repository.SleepRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindUserPreferencesRepository(
+        userPreferencesRepositoryImpl: com.japygo.shiftsleep.data.repository.UserPreferencesRepositoryImpl
+    ): com.japygo.shiftsleep.domain.repository.UserPreferencesRepository
 }

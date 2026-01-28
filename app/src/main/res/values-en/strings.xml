@@ -42,4 +42,13 @@
     <string name="notification_caffeine_text">Avoid caffeine now to ensure specific sleep quality later.</string>
     <string name="notification_wind_down_title">Wind Down Time</string>
     <string name="notification_wind_down_text">Your target bedtime is in 30 minutes. Time to prepare.</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_start">Start</string>
+    <string name="onboarding_welcome_msg">Optimize your sleep around your shift.\nWake up refreshed.</string>
+    <string name="onboarding_permission_title">Permissions Needed</string>
+    <string name="onboarding_permission_desc">To track sleep and wake you up reliably, we need a few permissions.</string>
+    <string name="onboarding_battery_opt">Allow Background Activity (Important)</string>
+    <string name="onboarding_grant_permission">Grant Permissions</string>
 </resources>
