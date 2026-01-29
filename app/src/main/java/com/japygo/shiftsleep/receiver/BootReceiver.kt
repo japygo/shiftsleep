@@ -9,7 +9,10 @@ import com.japygo.shiftsleep.worker.RescheduleWorker
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+        val action = intent.action
+        if (action == Intent.ACTION_BOOT_COMPLETED || 
+            action == Intent.ACTION_TIMEZONE_CHANGED || 
+            action == Intent.ACTION_TIME_CHANGED) {
             val workRequest = OneTimeWorkRequestBuilder<RescheduleWorker>().build()
             WorkManager.getInstance(context).enqueue(workRequest)
         }
