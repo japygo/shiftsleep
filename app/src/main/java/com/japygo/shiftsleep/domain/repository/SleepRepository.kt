@@ -28,4 +28,14 @@ interface SleepRepository {
     suspend fun getSessionLogs(sessionId: Long): List<SleepLogEntity>
     suspend fun deleteAllSessions()
     suspend fun deleteSessionsOlderThan(months: Int)
+
+    suspend fun saveDebtHistory(
+        date: java.time.LocalDate,
+        cumulativeDebtMinutes: Int,
+        dailyChangeMinutes: Int,
+        consecutiveLowSleepDays: Int
+    )
+    suspend fun getYesterdayDebtMinutes(): Int?
+    suspend fun getDebtHistorySince(startDate: java.time.LocalDate): kotlinx.coroutines.flow.Flow<List<com.japygo.shiftsleep.data.local.entity.SleepDebtHistoryEntity>>
+    suspend fun getMaxConsecutiveLowSleepDays(startDate: java.time.LocalDate): Int?
 }

@@ -359,13 +359,17 @@ class SleepTrackingService : Service() {
 
             // Calculate Score
             // For NAP, we might want different scoring, but currently reusing calculator.
+            val yesterdayDebt = sleepRepository.getYesterdayDebtMinutes() ?: 0
+            val isPreviousDayDebtHigh = yesterdayDebt >= 90
+            
             val scoreResult = sleepScoreCalculator.calculate(
                 startTime = startTime,
                 endTime = endTime,
                 logs = logsToSave,
                 snoringMinutes = accumulatedSnoringMinutes,
                 noiseEvents = accumulatedNoiseEvents,
-                targetSleepMinutes = targetMinutes
+                targetSleepMinutes = targetMinutes,
+                isPreviousDayDebtHigh = isPreviousDayDebtHigh
             )
             
             sleepRepository.saveSession(
@@ -378,6 +382,20 @@ class SleepTrackingService : Service() {
                 targetSleepMinutes = targetMinutes,
                 sleepType = sleepType,
                 interruptionReason = reason.code
+            )
+            
+            // Save debt history for this session
+            val debtChange = (targetMinutes - durationMinutes).toInt()
+            val sleepDebtMinutes = (yesterdayDebt + debtChange).coerceAtLeast(0)
+            val isLowSleepDay = durationMinutes < 360 // Less than 6h
+            val previousHistory = sleepRepository.getMaxConsecutiveLowSleepDays(java.time.LocalDate.now().minusDays(7))
+            val consecutiveLowDays = if (isLowSleepDay) (previousHistory ?: 0) + 1 else 0
+            
+            sleepRepository.saveDebtHistory(
+                date = java.time.LocalDate.now(),
+                cumulativeDebtMinutes = sleepDebtMinutes,
+                dailyChangeMinutes = debtChange,
+                consecutiveLowSleepDays = consecutiveLowDays
             )
         }
     }

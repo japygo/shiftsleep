@@ -5,6 +5,7 @@ import androidx.room.Room
 import com.japygo.shiftsleep.data.local.AppDatabase
 import com.japygo.shiftsleep.data.local.dao.ScheduleDao
 import com.japygo.shiftsleep.data.local.dao.SleepDao
+import com.japygo.shiftsleep.data.local.dao.SleepDebtDao
 import com.japygo.shiftsleep.data.local.dao.WorkTypeDao
 import dagger.Module
 import dagger.Provides
@@ -41,5 +42,10 @@ object DatabaseModule {
     @Provides
     fun provideSleepDao(database: AppDatabase): SleepDao {
         return database.sleepDao()
+    }
+
+    @Provides
+    fun provideSleepDebtDao(database: AppDatabase): SleepDebtDao {
+        return database.sleepDebtDao()
     }
 }

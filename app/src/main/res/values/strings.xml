@@ -329,4 +329,10 @@
     <string name="deep_sleep_edu_title">깊은 잠에 대한 진실</string>
     <string name="deep_sleep_edu_content">깊은 잠은 신체 회복과 면역력에 필수적입니다. 과다하게 감지되는 것은 종종 수면 부채를 회복하는 좋은 신호일 수 있습니다.</string>
     <string name="accuracy_title">분석 정확도 안내</string>
+    <string name="rationale_day0_transition">당일 근무 전환(Day 0) 응급 처방:\n- 야간 퇴근 후 주간 출근과 같이 쉴 틈 없는 전환입니다.\n- 최소 4시간의 수면을 확보하고, 퇴근 직후 광 노출을 피하세요.</string>
+    <string name="rationale_day1_transition">1일 간격 근무 전환 계획:\n- 1단계: 퇴근 후 약 6.5시간의 회복 수면을 취하세요.\n- 2단계: 다음 날 주간 근무에 맞춰 평소보다 약간 일찍 취침하여 리듬을 고정하세요.</string>
+    <string name="rationale_day2plus_transition">점진적 위상 전환(Phase Shift) 가이드:\n- 교대 근무 사이 여유가 있으므로 매일 취침/기상 시간을 1-2시간씩 조정하여 생체 시계를 부드럽게 이동시키세요.</string>
+    <string name="advice_light_exposure_immediate">기상 직후 즉시 밝은 빛을 쬐어 각성도를 높이세요.</string>
+    <string name="advice_light_exposure_avoid">취침 2시간 전부터는 강한 빛 노출을 피하고 조명을 낮추세요.</string>
+    <string name="advice_caffeine_cutoff_detail">취침 6시간 전부터는 카페인 섭취를 엄격히 제한하세요.</string>
 </resources>

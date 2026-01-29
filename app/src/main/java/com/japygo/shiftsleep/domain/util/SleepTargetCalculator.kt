@@ -103,9 +103,10 @@ class SleepTargetCalculator @Inject constructor(
 
         // Transition Detection (Previous -> Current)
         if (prevCategory == ShiftCategory.NIGHT && currentShiftCategory == ShiftCategory.DAY) {
-            // High Risk: Night ended this morning, Day starts this morning/afternoon
-            mainSleepNote.append(context.getString(com.japygo.shiftsleep.R.string.advice_risk_same_day_transition))
+            // Day 0 Transition: Same day shift change
+            mainSleepNote.append(context.getString(com.japygo.shiftsleep.R.string.rationale_day0_transition))
             mainSleepNote.append("\n" + context.getString(com.japygo.shiftsleep.R.string.advice_caffeine_strategic))
+            mainSleepNote.append("\n" + context.getString(com.japygo.shiftsleep.R.string.advice_light_exposure_avoid))
         }
 
         if (currentShiftCategory == ShiftCategory.NIGHT || sortedShifts.size > 1) {
@@ -199,14 +200,16 @@ class SleepTargetCalculator @Inject constructor(
 
         // 1. Night -> Off -> Day (Transition)
         if (prevShift == ShiftCategory.NIGHT && nextShift == ShiftCategory.DAY) {
+            // Day 1 Transition: One off day in between
             val recoveryStart = LocalDateTime.of(date, LocalTime.of(8, 30))
             val recoveryEnd = recoveryStart.plusHours(6).plusMinutes(30)
             val transitionStart = LocalDateTime.of(date, LocalTime.of(21, 0))
             val transitionEnd = LocalDateTime.of(date.plusDays(1), LocalTime.of(7, 30))
             
-            val note1 = context.getString(com.japygo.shiftsleep.R.string.rationale_night_to_off) + 
-                       "\n" + context.getString(com.japygo.shiftsleep.R.string.advice_light_therapy_advance)
-            val note2 = context.getString(com.japygo.shiftsleep.R.string.rationale_night_to_day_1)
+            val note1 = context.getString(com.japygo.shiftsleep.R.string.rationale_day1_transition) + 
+                       "\n" + context.getString(com.japygo.shiftsleep.R.string.advice_light_exposure_avoid)
+            val note2 = context.getString(com.japygo.shiftsleep.R.string.rationale_night_to_day_1) +
+                       "\n" + context.getString(com.japygo.shiftsleep.R.string.advice_light_exposure_immediate)
             
             return listOf(
                 SleepSchedule(recoveryStart, recoveryEnd, SleepType.RECOVERY, note = note1),
@@ -227,6 +230,19 @@ class SleepTargetCalculator @Inject constructor(
             )
         }
 
+        // 3. Gradual Phase Shift (Day 2+ Transition)
+        // If we have more than 1 off day, we could be here multiple times.
+        // For simplicity, if we are in an Off day and the next shift is further than tomorrow, 
+        // or if we just came from Night and have a gap.
+        if (prevShift == ShiftCategory.NIGHT && nextWork == null) {
+             // Just finished a Night series, no immediate work, move to routine gradually
+             val bedTime = LocalDateTime.of(date, LocalTime.of(1, 0)) // 2 AM vs 23 PM
+             val wakeTime = bedTime.plusHours(targetSleepHours)
+             return listOf(
+                 SleepSchedule(bedTime, wakeTime, SleepType.NORMAL, note = context.getString(com.japygo.shiftsleep.R.string.rationale_day2plus_transition))
+             )
+        }
+
         if (prevShift == ShiftCategory.NIGHT) {
             val bedTime = LocalDateTime.of(date, LocalTime.of(9, 0))
             val wakeTime = bedTime.plusHours(9)
@@ -244,7 +260,7 @@ class SleepTargetCalculator @Inject constructor(
 
         // Consecutive Off Days or No Upcoming Schedule
         val bedTime = LocalDateTime.of(date, LocalTime.of(23, 0))
-        val wakeTime = bedTime.plusHours(targetSleepHours + 1)
+        val wakeTime = bedTime.plusHours(targetSleepHours)
         return listOf(
             SleepSchedule(
                 bedTime, 

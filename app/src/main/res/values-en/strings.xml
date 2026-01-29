@@ -334,4 +334,10 @@
     <string name="deep_sleep_edu_title">The Truth About Deep Sleep</string>
     <string name="deep_sleep_edu_content">Deep sleep is essential for physical recovery and immunity. High deep sleep can be a sign of recovering from sleep debt.</string>
     <string name="accuracy_title">Accuracy Disclaimer</string>
+    <string name="rationale_day0_transition">Day 0 Transition Emergency Plan:\n- Shift change with no rest, like Night to Day on the same day.\n- Secure at least 4 hours of sleep and avoid light exposure right after work.</string>
+    <string name="rationale_day1_transition">1-Day Gap Transition Plan:\n- Step 1: Get about 6.5 hours of recovery sleep after work.\n- Step 2: Go to bed slightly earlier to lock in your rhythm for the next day.</string>
+    <string name="rationale_day2plus_transition">Gradual Phase Shift Guide:\n- With extra time between shifts, adjust your sleep/wake times by 1-2 hours daily to smoothly shift your body clock.</string>
+    <string name="advice_light_exposure_immediate">Get bright light immediately upon waking to boost alertness.</string>
+    <string name="advice_light_exposure_avoid">Avoid strong light exposure and dim the lights starting 2 hours before bed.</string>
+    <string name="advice_caffeine_cutoff_detail">Strictly limit caffeine intake starting 6 hours before bedtime.</string>
 </resources>

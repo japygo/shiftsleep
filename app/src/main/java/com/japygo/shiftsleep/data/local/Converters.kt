@@ -36,4 +36,14 @@ class Converters {
     fun toLogType(value: String): com.japygo.shiftsleep.data.local.entity.LogType {
         return com.japygo.shiftsleep.data.local.entity.LogType.valueOf(value)
     }
+
+    @TypeConverter
+    fun fromLocalDate(value: java.time.LocalDate?): String? {
+        return value?.format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE)
+    }
+
+    @TypeConverter
+    fun toLocalDate(value: String?): java.time.LocalDate? {
+        return value?.let { java.time.LocalDate.parse(it, java.time.format.DateTimeFormatter.ISO_LOCAL_DATE) }
+    }
 }
