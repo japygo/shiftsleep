@@ -318,4 +318,15 @@
     <string name="battery_guide_pixel_title">Google (Pixel / Stock Android)</string>
     <string name="battery_guide_pixel_desc">1. 설정 > 앱 > 모든 앱 보기 > ShiftSleep 선택\n2. 배터리 > \'제한 없음\' 선택</string>
     <string name="battery_guide_general_desc">다른 기기를 사용 중이시라면 아래 버튼을 눌러 제조업체별 상세 설정을 확인하세요.</string>
+    <!-- Performance Impairment -->
+    <string name="impairment_cognitive_label">인지 저하 수준</string>
+    <string name="impairment_wake_equivalent">연속 각성 시간 등가</string>
+    <string name="impairment_bac_equivalent">혈중알코올농도(BAC) 등가</string>
+    <string name="impairment_risk_multiplier">사고 위험도</string>
+    <string name="debt_info_title">수면 부채 및 성능 저하</string>
+    <string name="debt_info_description">수면 부족이 누적되면 뇌는 술에 취한 것과 비슷한 상태가 됩니다.</string>
+    
+    <string name="deep_sleep_edu_title">깊은 잠에 대한 진실</string>
+    <string name="deep_sleep_edu_content">깊은 잠은 신체 회복과 면역력에 필수적입니다. 과다하게 감지되는 것은 종종 수면 부채를 회복하는 좋은 신호일 수 있습니다.</string>
+    <string name="accuracy_title">분석 정확도 안내</string>
 </resources>

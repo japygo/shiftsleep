@@ -15,7 +15,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SleepHistoryViewModel @Inject constructor(
-    private val sleepRepository: SleepRepository
+    private val sleepRepository: SleepRepository,
+    private val sleepDebtCalculator: com.japygo.shiftsleep.domain.util.SleepDebtCalculator
 ) : ViewModel() {
 
     val history: StateFlow<List<SleepSessionEntity>> = sleepRepository.getAllSessions()
@@ -24,6 +25,15 @@ class SleepHistoryViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
         )
+
+    val performanceEstimate = history.map { sessions ->
+        val debt = sleepDebtCalculator.calculate(sessions)
+        sleepDebtCalculator.estimatePerformance(debt.totalDebtMinutes)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = null
+    )
 
     val weeklyStats: StateFlow<List<com.japygo.shiftsleep.ui.feature.analysis.components.DailySleepData>> = history
         .map { sessions ->

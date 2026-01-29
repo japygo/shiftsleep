@@ -239,6 +239,11 @@ fun SleepSessionContent(
             caffeineLimitTime?.let { limitTime ->
                 CaffeineStatusCard(limitTime = limitTime)
             }
+            
+            Spacer(modifier = Modifier.height(24.dp))
+            DeepSleepEducationCard()
+            Spacer(modifier = Modifier.height(16.dp))
+            AccuracyDisclaimerCard()
         }
 
         Spacer(modifier = Modifier.height(16.dp))

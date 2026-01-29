@@ -323,4 +323,15 @@
     <string name="battery_guide_pixel_title">Google (Pixel / Stock Android)</string>
     <string name="battery_guide_pixel_desc">1. Settings > Apps > See all apps > ShiftSleep\n2. Battery > Select \'Unrestricted\'</string>
     <string name="battery_guide_general_desc">If you are using a different device, tap the button below to see manufacturer-specific settings.</string>
+    <!-- Performance Impairment -->
+    <string name="impairment_cognitive_label">Cognitive Impairment</string>
+    <string name="impairment_wake_equivalent">Wake Hours Equivalent</string>
+    <string name="impairment_bac_equivalent">BAC Equivalent</string>
+    <string name="impairment_risk_multiplier">Accident Risk</string>
+    <string name="debt_info_title">Sleep Debt &amp; Performance</string>
+    <string name="debt_info_description">Accumulated sleep debt makes the brain function like it\'s under the influence.</string>
+    
+    <string name="deep_sleep_edu_title">The Truth About Deep Sleep</string>
+    <string name="deep_sleep_edu_content">Deep sleep is essential for physical recovery and immunity. High deep sleep can be a sign of recovering from sleep debt.</string>
+    <string name="accuracy_title">Accuracy Disclaimer</string>
 </resources>

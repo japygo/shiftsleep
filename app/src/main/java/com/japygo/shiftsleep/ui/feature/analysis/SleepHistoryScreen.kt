@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
@@ -15,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.japygo.shiftsleep.R
 import com.japygo.shiftsleep.data.local.entity.SleepSessionEntity
@@ -65,7 +68,11 @@ fun SleepHistoryScreen(
             
             when (selectedTab) {
                 0 -> HistoryListTab(history, onNavigateToDetail)
-                1 -> Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+                1 -> Column(
+                    modifier = Modifier.fillMaxSize()
+                        .padding(16.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
                     Text(
                         stringResource(R.string.history_tab_weekly),
                         style = MaterialTheme.typography.titleMedium,
@@ -73,9 +80,20 @@ fun SleepHistoryScreen(
                         modifier = Modifier.padding(bottom = 16.dp)
                     )
                     WeekStatsChart(data = weeklyStats)
+                    
+                    if (weeklyStats.isNotEmpty()) {
+                        val estimate by viewModel.performanceEstimate.collectAsState()
+                        estimate?.let { PerformanceEstimateSection(it) }
+                    }
+                    
                     if (weeklyStats.isEmpty()) {
                         Text(stringResource(R.string.history_empty_list), color = Color.Gray, modifier = Modifier.padding(top = 16.dp))
                     }
+                    
+                    Spacer(modifier = Modifier.height(24.dp))
+                    DeepSleepEducationCard()
+                    Spacer(modifier = Modifier.height(16.dp))
+                    AccuracyDisclaimerCard()
                 }
                 2 -> Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
                      Text(
@@ -168,5 +186,85 @@ fun getScoreColor(score: Int): Color {
         score >= 60 -> Color(0xFFFFC107)
         score >= 40 -> Color(0xFFFF9800)
         else -> Color(0xFFF44336)
+    }
+}
+@Composable
+fun PerformanceEstimateSection(estimate: com.japygo.shiftsleep.domain.util.SleepDebtCalculator.PerformanceEstimate) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f))
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("⚠️", fontSize = 24.sp)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    stringResource(R.string.debt_info_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onErrorContainer
+                )
+            }
+            Text(
+                stringResource(R.string.debt_info_description),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier.padding(vertical = 8.dp)
+            )
+            
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.2f))
+            
+            ImpairmentRow(stringResource(R.string.impairment_cognitive_label), "${estimate.cognitiveImpairmentPercent}%")
+            ImpairmentRow(stringResource(R.string.impairment_wake_equivalent), "${estimate.equivalentWakeHours}h")
+            ImpairmentRow(stringResource(R.string.impairment_bac_equivalent), "BAC ${String.format("%.3f", estimate.bacEquivalent)}%")
+            ImpairmentRow(stringResource(R.string.impairment_risk_multiplier), "x${String.format("%.1f", estimate.accidentRiskMultiplier)}")
+        }
+    }
+}
+
+@Composable
+fun ImpairmentRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer)
+        Text(value, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onErrorContainer)
+    }
+}
+
+@Composable
+fun DeepSleepEducationCard() {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.3f))
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                stringResource(R.string.deep_sleep_edu_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                stringResource(R.string.deep_sleep_edu_content),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
+    }
+}
+
+@Composable
+fun AccuracyDisclaimerCard() {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+    ) {
+        Text(
+            stringResource(R.string.analysis_accuracy_disclaimer),
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(12.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

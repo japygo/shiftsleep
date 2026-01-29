@@ -50,7 +50,39 @@ class SleepDebtCalculator @Inject constructor() {
             totalHours >= 3 -> DebtSeverity.MODERATE
             else -> DebtSeverity.MILD
         }
-        
         return DebtResult(totalDeficit, severity)
+    }
+
+    data class PerformanceEstimate(
+        val cognitiveImpairmentPercent: Int,
+        val equivalentWakeHours: Float,
+        val bacEquivalent: Float,
+        val accidentRiskMultiplier: Float
+    )
+
+    fun estimatePerformance(totalDebtMinutes: Int): PerformanceEstimate {
+        val totalHoursDebt = totalDebtMinutes / 60f
+
+        // Dawson & Reid (1997) & Van Dongen et al. (2003) base equivalents
+        val equivalentWakeHours = when {
+            totalHoursDebt >= 10 -> 24f  // 10h debt approx 24h wake
+            totalHoursDebt >= 6 -> 20f
+            totalHoursDebt >= 3 -> 17f
+            else -> 16f + (totalHoursDebt / 3f)
+        }
+
+        val bacEquivalent = when {
+            equivalentWakeHours >= 24 -> 0.10f
+            equivalentWakeHours >= 20 -> 0.08f
+            equivalentWakeHours >= 17 -> 0.05f
+            else -> (equivalentWakeHours / 17f) * 0.03f
+        }
+
+        return PerformanceEstimate(
+            cognitiveImpairmentPercent = (totalHoursDebt / 12f * 100).toInt().coerceAtMost(100),
+            equivalentWakeHours = equivalentWakeHours,
+            bacEquivalent = bacEquivalent,
+            accidentRiskMultiplier = 1f + (totalHoursDebt / 5f)
+        )
     }
 }
