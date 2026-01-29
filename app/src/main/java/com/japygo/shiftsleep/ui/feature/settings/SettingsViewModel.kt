@@ -90,4 +90,13 @@ class SettingsViewModel @Inject constructor(
             sleepRepository.deleteSessionsOlderThan(months)
         }
     }
+
+    fun isBatteryOptimizationIgnored(context: android.content.Context): Boolean {
+        val powerManager = context.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
+        return if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+            powerManager.isIgnoringBatteryOptimizations(context.packageName)
+        } else {
+            true
+        }
+    }
 }

@@ -284,4 +284,10 @@
     <string name="history_duration_hour">h</string>
     <string name="history_duration_minute">m</string>
     <string name="history_date_pattern">MMM d (E)</string>
+
+    <!-- Battery Optimization -->
+    <string name="settings_section_stability">Stability</string>
+    <string name="settings_battery_optimization">Ignore Battery Optimization</string>
+    <string name="settings_battery_optimized">Optimized (Risk of Stop)</string>
+    <string name="settings_battery_unrestricted">Unrestricted (Recommended)</string>
 </resources>

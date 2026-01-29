@@ -280,4 +280,9 @@
     <string name="history_duration_hour">시간</string>
     <string name="history_duration_minute">분</string>
     <string name="history_date_pattern">M월 d일 (E)</string>
+    <!-- Battery Optimization -->
+    <string name="settings_section_stability">안정성</string>
+    <string name="settings_battery_optimization">배터리 최적화 제외</string>
+    <string name="settings_battery_optimized">배터리 최적화 중 (중단 위험)</string>
+    <string name="settings_battery_unrestricted">제한 없음 (권장)</string>
 </resources>

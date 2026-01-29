@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -126,6 +127,63 @@ fun SettingsScreen(
                 checked = preferences.isAutoStartEnabled,
                 onCheckedChange = { viewModel.toggleAutoStart(it) }
             )
+
+            Divider(modifier = Modifier.padding(vertical = 8.dp))
+
+            // New Stability Section
+            Text(
+                text = stringResource(R.string.settings_section_stability),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold
+            )
+            
+            // Battery Optimization Item
+            var isBatteryIgnored by remember { mutableStateOf(true) }
+            val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+            
+            DisposableEffect(lifecycleOwner) {
+                val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                    if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                        isBatteryIgnored = viewModel.isBatteryOptimizationIgnored(context)
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+            }
+
+            Surface(
+                onClick = {
+                    val intent = android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                    context.startActivity(intent)
+                },
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_battery_optimization),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Text(
+                            text = if (isBatteryIgnored) stringResource(R.string.settings_battery_unrestricted) 
+                                   else stringResource(R.string.settings_battery_optimized),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (isBatteryIgnored) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                        )
+                    }
+                    Icon(
+                        imageVector = androidx.compose.material.icons.Icons.Default.ArrowForward,
+                        contentDescription = "Go",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
 
             Divider(modifier = Modifier.padding(vertical = 8.dp))
 
