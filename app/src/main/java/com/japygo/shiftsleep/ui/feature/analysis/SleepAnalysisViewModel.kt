@@ -20,6 +20,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SleepAnalysisViewModel @Inject constructor(
+    private val savedStateHandle: androidx.lifecycle.SavedStateHandle,
     private val sleepRepository: SleepRepository,
     private val scheduleRepository: ScheduleRepository,
     private val napPrescriptionUseCase: NapPrescriptionUseCase,
@@ -32,32 +33,50 @@ class SleepAnalysisViewModel @Inject constructor(
     val uiState = _uiState.asStateFlow()
 
     init {
-        loadMostRecentSession()
+        val sessionId = savedStateHandle.get<Long>("sessionId")
+        if (sessionId != null && sessionId != -1L) {
+             loadSessionById(sessionId)
+        } else {
+             loadMostRecentSession()
+        }
+    }
+    
+    private fun loadSessionById(id: Long) {
+        viewModelScope.launch {
+             try {
+                 val session = sleepRepository.getSessionById(id)
+                 processSession(session)
+             } catch (e: Exception) {
+                 _uiState.value = SleepSessionUiState.Empty
+             }
+        }
     }
 
     private fun loadMostRecentSession() {
         viewModelScope.launch {
             try {
                 val session = sleepRepository.getLastSession()
-                if (session != null) {
-                    val logs = sleepRepository.getSessionLogs(session.id)
-                    
-                    // Calculate Prescriptions (similar to HomeViewModel but for after-sleep context)
-                    val prescriptions = calculatePrescriptions(session)
-                    
-                    _uiState.value = SleepSessionUiState.Success(
-                        session = session,
-                        logs = logs,
-                        napPrescription = prescriptions.nap,
-                        lightTherapyAdvice = prescriptions.light,
-                        caffeineLimitTime = prescriptions.caffeine
-                    )
-                } else {
-                    _uiState.value = SleepSessionUiState.Empty
-                }
+                processSession(session)
             } catch (e: Exception) {
                 _uiState.value = SleepSessionUiState.Empty
             }
+        }
+    }
+    
+    private suspend fun processSession(session: SleepSessionEntity?) {
+        if (session != null) {
+            val logs = sleepRepository.getSessionLogs(session.id)
+            val prescriptions = calculatePrescriptions(session)
+            
+            _uiState.value = SleepSessionUiState.Success(
+                session = session,
+                logs = logs,
+                napPrescription = prescriptions.nap,
+                lightTherapyAdvice = prescriptions.light,
+                caffeineLimitTime = prescriptions.caffeine
+            )
+        } else {
+            _uiState.value = SleepSessionUiState.Empty
         }
     }
 

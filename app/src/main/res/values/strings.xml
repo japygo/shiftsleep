@@ -263,4 +263,21 @@
     <string name="debt_severity_mild">양호 (Good)</string>
     <string name="settings_section_measurement">수면 측정 자동화</string>
     <string name="settings_auto_start">수면 자동 측정 시작</string>
+
+    <string name="notification_auto_stop_title">수면 측정 자동 종료</string>
+    <string name="notification_auto_stop_msg">기상 예정 시간 2시간 경과로 측정이 자동 종료되었습니다.</string>
+
+    <!-- History Screen -->
+    <string name="history_screen_title">수면 기록</string>
+    <string name="history_tab_list">목록</string>
+    <string name="history_tab_weekly">주간</string>
+    <string name="history_tab_monthly">월간</string>
+    <string name="history_view_all">기록 전체보기</string>
+    <string name="history_empty_list">저장된 수면 기록이 없습니다.</string>
+    <string name="history_placeholder_weekly">주간 통계는 준비 중입니다.</string>
+    <string name="history_placeholder_monthly">월간 통계는 준비 중입니다.</string>
+    <string name="history_score_point">점</string>
+    <string name="history_duration_hour">시간</string>
+    <string name="history_duration_minute">분</string>
+    <string name="history_date_pattern">M월 d일 (E)</string>
 </resources>

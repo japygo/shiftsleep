@@ -95,11 +95,20 @@ class SleepScoreCalculator @Inject constructor() {
         // 3. Deep Sleep Score (Max 20)
         // Target 13-23%
         val deepRatio = if (actualSleepMinutes > 0) deepSleepMinutes.toFloat() / actualSleepMinutes else 0f
+        
+        // PRD 4.1 Improvement: Deep Sleep Scoring
+        // Normal Range: 13-23% (Max Score)
+        // Acceptable High: 23-28% (Recovery sign, minimal penalty)
+        // High: > 28% (Minor penalty)
+        // Low: < 13% (Penalty)
+        
         val scoreDeep = when {
             deepRatio in 0.13..0.23 -> 20f
-            deepRatio > 0.23 -> {
-                val excess = deepRatio - 0.23f
-                20f - (excess * 50).coerceAtMost(5f)
+            deepRatio in 0.23..0.28 -> 19f // Minimal penalty (-1) for recovery sleep
+            deepRatio > 0.28 -> {
+                val excess = deepRatio - 0.28f
+                // Max 3 points penalty for being excessively deep (sleep inertia risk)
+                20f - (excess * 20).coerceAtMost(3f)
             }
             deepRatio >= 0.10 -> (deepRatio / 0.13f * 20f)
             else -> (deepRatio / 0.10f * 10f)

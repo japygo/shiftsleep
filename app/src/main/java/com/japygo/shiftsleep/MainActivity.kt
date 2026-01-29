@@ -58,6 +58,9 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onNavigateToAnalysis = {
                                         navController.navigate("sleep_analysis")
+                                    },
+                                    onNavigateToHistory = {
+                                        navController.navigate("sleep_history")
                                     }
                                 )
                             }
@@ -88,7 +91,25 @@ class MainActivity : ComponentActivity() {
                                     }
                                 )
                             }
-                            composable("sleep_analysis") {
+                            composable("sleep_history") {
+                                com.japygo.shiftsleep.ui.feature.analysis.SleepHistoryScreen(
+                                    onNavigateBack = {
+                                        navController.popBackStack()
+                                    },
+                                    onNavigateToDetail = { sessionId ->
+                                        navController.navigate("sleep_analysis?sessionId=$sessionId")
+                                    }
+                                )
+                            }
+                            composable(
+                                route = "sleep_analysis?sessionId={sessionId}",
+                                arguments = listOf(
+                                    androidx.navigation.navArgument("sessionId") {
+                                        type = androidx.navigation.NavType.LongType
+                                        defaultValue = -1L
+                                    }
+                                )
+                            ) {
                                 com.japygo.shiftsleep.ui.feature.analysis.SleepAnalysisScreen(
                                     onNavigateBack = {
                                         navController.popBackStack("home", inclusive = false)

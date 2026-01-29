@@ -267,4 +267,21 @@
     <string name="debt_severity_mild">Good</string>
     <string name="settings_section_measurement">Automated Tracking</string>
     <string name="settings_auto_start">Auto-start Sleep Measurement</string>
+
+    <string name="notification_auto_stop_title">Sleep Tracking Auto-stopped</string>
+    <string name="notification_auto_stop_msg">Tracking stopped automatically 2 hours after wake time.</string>
+
+    <!-- History Screen -->
+    <string name="history_screen_title">Sleep History</string>
+    <string name="history_tab_list">List</string>
+    <string name="history_tab_weekly">Weekly</string>
+    <string name="history_tab_monthly">Monthly</string>
+    <string name="history_view_all">View History</string>
+    <string name="history_empty_list">No sleep records saved.</string>
+    <string name="history_placeholder_weekly">Weekly statistics are coming soon.</string>
+    <string name="history_placeholder_monthly">Monthly statistics are coming soon.</string>
+    <string name="history_score_point">pts</string>
+    <string name="history_duration_hour">h</string>
+    <string name="history_duration_minute">m</string>
+    <string name="history_date_pattern">MMM d (E)</string>
 </resources>

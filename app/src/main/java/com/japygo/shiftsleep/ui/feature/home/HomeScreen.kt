@@ -58,6 +58,7 @@ fun HomeScreen(
     onNavigateToSchedule: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToAnalysis: () -> Unit,
+    onNavigateToHistory: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -129,6 +130,7 @@ fun HomeScreen(
                         onNavigateToSleep = onNavigateToSleep,
                         onNavigateToSchedule = onNavigateToSchedule,
                         onNavigateToAnalysis = onNavigateToAnalysis,
+                        onNavigateToHistory = onNavigateToHistory,
                         onSetAlarmFallback = { time -> viewModel.scheduleNapAlarm(time) }
                     )
                 }
@@ -143,6 +145,7 @@ fun HomeContent(
     onNavigateToSleep: () -> Unit,
     onNavigateToSchedule: () -> Unit,
     onNavigateToAnalysis: () -> Unit,
+    onNavigateToHistory: () -> Unit,
     onSetAlarmFallback: (LocalTime) -> Unit
 ) {
     LazyColumn(
@@ -464,12 +467,21 @@ fun HomeContent(
                 border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        text = stringResource(R.string.home_sleep_insight),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.home_sleep_insight),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        TextButton(onClick = onNavigateToHistory) {
+                            Text(stringResource(R.string.history_view_all))
+                        }
+                    }
                     Spacer(modifier = Modifier.height(12.dp))
                     
                     if (state.lastSleepSession != null) {

@@ -194,6 +194,17 @@ class SleepTrackingService : Service() {
                          if ((inWindow && magnitude > 1.2f) || isOverdue) {
                              triggerAlarm()
                          }
+                         
+                         // Auto Stop Logic (PRD 2.1)
+                         // Stop 2 hours after target wake time
+                         if (now.isAfter(target.plusHours(2))) {
+                             stopTracking()
+                             showNotification(
+                                 getString(R.string.notification_auto_stop_title),
+                                 getString(R.string.notification_auto_stop_msg)
+                             )
+                             return@collect // Stop collecting
+                         }
                      }
                 }
 
@@ -469,6 +480,18 @@ class SleepTrackingService : Service() {
             ExistingPeriodicWorkPolicy.UPDATE,
             request
         )
+    }
+
+    private fun showNotification(title: String, message: String) {
+        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle(title)
+            .setContentText(message)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .build()
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.notify(1004, notification)
     }
 
     private fun cancelWatchdog() {
