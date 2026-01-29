@@ -8,7 +8,11 @@ class ToggleSleepTrackingUseCase @Inject constructor(
     private val controller: SleepTrackingController,
     private val userPreferencesRepository: com.japygo.shiftsleep.domain.repository.UserPreferencesRepository
 ) {
-    suspend operator fun invoke(enable: Boolean, targetWakeUpTime: java.time.LocalDateTime? = null) {
+    suspend operator fun invoke(
+        enable: Boolean, 
+        targetWakeUpTime: java.time.LocalDateTime? = null,
+        reason: com.japygo.shiftsleep.domain.model.InterruptionReason? = null
+    ) {
         if (enable) {
             val prefs = userPreferencesRepository.getUserPreferences().firstOrNull()
             val smartWindow = prefs?.smartAlarmWindow ?: 30
@@ -17,7 +21,7 @@ class ToggleSleepTrackingUseCase @Inject constructor(
             
             controller.startTracking(targetWakeUpTime, smartWindow, sound, vibration)
         } else {
-            controller.stopTracking()
+            controller.stopTracking(reason)
         }
     }
 }

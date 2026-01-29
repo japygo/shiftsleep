@@ -89,6 +89,7 @@ class SleepTrackingService : Service() {
         const val EXTRA_SMART_WINDOW = "EXTRA_SMART_WINDOW" // Int
         const val EXTRA_ALARM_SOUND = "EXTRA_ALARM_SOUND" // Boolean
         const val EXTRA_ALARM_VIBRATION = "EXTRA_ALARM_VIBRATION" // Boolean
+        const val EXTRA_INTERRUPTION_CODE = "EXTRA_INTERRUPTION_CODE" // String
 
         private val _isTracking = MutableStateFlow(false)
         val isTracking = _isTracking.asStateFlow()
@@ -99,11 +100,20 @@ class SleepTrackingService : Service() {
     
     private var autoStartJob: kotlinx.coroutines.Job? = null
 
+    private val batteryReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_BATTERY_LOW) {
+                stopTracking(com.japygo.shiftsleep.domain.model.InterruptionReason.LOW_BATTERY)
+            }
+        }
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
+        registerReceiver(batteryReceiver, android.content.IntentFilter(Intent.ACTION_BATTERY_LOW))
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -119,7 +129,11 @@ class SleepTrackingService : Service() {
             ACTION_START -> {
                 startTracking(intent)
             }
-            ACTION_STOP -> stopTracking()
+            ACTION_STOP -> {
+                val code = intent?.getStringExtra(EXTRA_INTERRUPTION_CODE)
+                val reason = com.japygo.shiftsleep.domain.model.InterruptionReason.fromCode(code)
+                stopTracking(reason)
+            }
         }
         return START_STICKY
     }
@@ -200,7 +214,7 @@ class SleepTrackingService : Service() {
                          // Auto Stop Logic (PRD 2.1)
                          // Stop X hours after target wake time
                          if (now.isAfter(target.plusHours(com.japygo.shiftsleep.domain.model.SmartAlarmThresholds.AUTO_STOP_DELAY_HOURS))) {
-                             stopTracking()
+                             stopTracking(com.japygo.shiftsleep.domain.model.InterruptionReason.ALARM_AUTO_STOP)
                              showNotification(
                                  getString(R.string.notification_auto_stop_title),
                                  getString(R.string.notification_auto_stop_msg)
@@ -300,7 +314,7 @@ class SleepTrackingService : Service() {
         }
     }
 
-    private fun stopTracking() {
+    private fun stopTracking(reason: com.japygo.shiftsleep.domain.model.InterruptionReason = com.japygo.shiftsleep.domain.model.InterruptionReason.USER_WOKE_UP) {
         if (!_isTracking.value) return
 
         accelerometerManager.stop()
@@ -362,7 +376,8 @@ class SleepTrackingService : Service() {
                 noiseEvents = accumulatedNoiseEvents,
                 scoreResult = scoreResult,
                 targetSleepMinutes = targetMinutes,
-                sleepType = sleepType
+                sleepType = sleepType,
+                interruptionReason = reason.code
             )
         }
     }
@@ -447,8 +462,11 @@ class SleepTrackingService : Service() {
     }
 
     override fun onDestroy() {
+        if (_isTracking.value) {
+            stopTracking(com.japygo.shiftsleep.domain.model.InterruptionReason.SYSTEM_KILLED)
+        }
         super.onDestroy()
-        // stopTracking()
+        unregisterReceiver(batteryReceiver)
         serviceScope.cancel()
     }
     

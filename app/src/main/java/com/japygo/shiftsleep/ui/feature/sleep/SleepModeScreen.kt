@@ -275,21 +275,21 @@ fun SleepModeScreen(
                     Spacer(modifier = Modifier.height(16.dp))
                     
                     val reasons = listOf(
-                        stringResource(R.string.interruption_reason_wake_up),
-                        stringResource(R.string.interruption_reason_accidental),
-                        stringResource(R.string.interruption_reason_emergency)
+                        com.japygo.shiftsleep.domain.model.InterruptionReason.USER_WOKE_UP to stringResource(R.string.interruption_reason_wake_up),
+                        com.japygo.shiftsleep.domain.model.InterruptionReason.USER_ACCIDENTAL to stringResource(R.string.interruption_reason_accidental),
+                        com.japygo.shiftsleep.domain.model.InterruptionReason.USER_EMERGENCY to stringResource(R.string.interruption_reason_emergency)
                     )
                     
-                    reasons.forEach { reason ->
+                    reasons.forEach { (reason, label) ->
                         OutlinedButton(
                             onClick = {
-                                viewModel.stopTracking(reason)
+                                viewModel.stopTracking(reason.code)
                                 onNavigateToAnalysis()
                             },
                             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
                         ) {
-                            Text(reason)
+                            Text(label)
                         }
                     }
                 }

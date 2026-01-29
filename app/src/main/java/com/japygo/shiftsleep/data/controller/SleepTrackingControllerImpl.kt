@@ -34,9 +34,12 @@ class SleepTrackingControllerImpl @Inject constructor(
         }
     }
 
-    override fun stopTracking() {
+    override fun stopTracking(reason: com.japygo.shiftsleep.domain.model.InterruptionReason?) {
         val intent = Intent(context, SleepTrackingService::class.java).apply {
             action = SleepTrackingService.ACTION_STOP
+            if (reason != null) {
+                putExtra(SleepTrackingService.EXTRA_INTERRUPTION_CODE, reason.code)
+            }
         }
         context.startService(intent)
     }

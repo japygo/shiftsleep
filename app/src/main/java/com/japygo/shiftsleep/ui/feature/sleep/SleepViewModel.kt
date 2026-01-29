@@ -54,9 +54,10 @@ class SleepViewModel @Inject constructor(
         }
     }
 
-    fun stopTracking(reason: String? = null) {
+    fun stopTracking(reasonCode: String? = null) {
         viewModelScope.launch {
-            toggleSleepTrackingUseCase(false)
+            val reason = com.japygo.shiftsleep.domain.model.InterruptionReason.fromCode(reasonCode)
+            toggleSleepTrackingUseCase(false, reason = reason)
             _showInterruptionDialog.value = false
         }
     }
