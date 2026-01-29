@@ -80,17 +80,16 @@ fun ScheduleScreen(
     }
 
     // Filter schedules for the simplified calendar view
-    fun getWorkTypeForDate(date: LocalDate): String? {
+    fun getWorkIconsForDate(date: LocalDate): List<String> {
         val dateStr = date.format(DateTimeFormatter.ISO_LOCAL_DATE)
-        return schedules.find { it.date == dateStr }?.let { schedule ->
-            workTypes.find { it.id == schedule.workTypeId }?.icon
+        return schedules.filter { it.date == dateStr }.map { schedule ->
+            workTypes.find { it.id == schedule.workTypeId }?.icon ?: "❓"
         }
     }
     
-    fun getWorkColorForDate(date: LocalDate): Color {
+    fun getWorkColorsForDate(date: LocalDate): List<Color> {
          val dateStr = date.format(DateTimeFormatter.ISO_LOCAL_DATE)
-         val colorInt = schedules.find { it.date == dateStr }?.workTypeColor
-         return if (colorInt != null) Color(colorInt) else Color.Transparent
+         return schedules.filter { it.date == dateStr }.map { Color(it.workTypeColor) }
     }
 
     Scaffold(
@@ -149,8 +148,8 @@ fun ScheduleScreen(
                 CalendarView(
                     selectedDate = selectedDate,
                     onDateSelected = { viewModel.onDateSelected(it) },
-                    getWorkIcon = ::getWorkTypeForDate,
-                    getWorkColor = ::getWorkColorForDate
+                    getWorkIcons = ::getWorkIconsForDate,
+                    getWorkColors = ::getWorkColorsForDate
                 )
 
                 Spacer(modifier = Modifier.height(32.dp))
@@ -216,12 +215,27 @@ fun ScheduleScreen(
                 Spacer(modifier = Modifier.height(32.dp))
 
                 // 5. Target Sleep Detail & Adjustment
-                val currentSchedule = schedules.find { it.date == selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE) }
-                if (currentSchedule != null) {
-                    TargetSleepCard(
-                        schedule = currentSchedule,
-                        onAdjustClick = { showBottomSheet = true }
+                val dailySchedules = schedules.filter { it.date == selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE) }
+                if (dailySchedules.isNotEmpty()) {
+                    Text(
+                        text = "등록된 근무 (${dailySchedules.size})",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                        modifier = Modifier.padding(bottom = 8.dp)
                     )
+                    
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        dailySchedules.forEach { schedule ->
+                            TargetSleepCard(
+                                schedule = schedule,
+                                onAdjustClick = { 
+                                    // For now, simple adjustment. Logic for WHICH schedule to adjust needs refinement.
+                                    showBottomSheet = true 
+                                },
+                                onDeleteClick = { viewModel.deleteScheduleById(schedule.id) }
+                            )
+                        }
+                    }
                 }
             } else {
                 // Weekly View
@@ -234,24 +248,26 @@ fun ScheduleScreen(
         }
     }
     
-    val currentSchedule = schedules.find { it.date == selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE) }
-    if (showBottomSheet && currentSchedule != null) {
+    val selectedDateSchedules = schedules.filter { it.date == selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE) }
+    // If multiple, just pick the first one to adjust for now in this MVP UI
+    val currentScheduleForAdjustment = selectedDateSchedules.firstOrNull() 
+    if (showBottomSheet && currentScheduleForAdjustment != null) {
         TimeAdjustmentBottomSheet(
             onDismiss = { showBottomSheet = false },
             onSave = { bedtime, waketime ->
                 viewModel.updateTargetTimes(bedtime, waketime)
                 showBottomSheet = false
             },
-            initialBedtime = currentSchedule.targetBedtime ?: selectedDate.atTime(0, 0),
-            initialWaketime = currentSchedule.targetWaketime ?: selectedDate.atTime(8, 0)
+            initialBedtime = currentScheduleForAdjustment.targetBedtime ?: selectedDate.atTime(0, 0),
+            initialWaketime = currentScheduleForAdjustment.targetWaketime ?: selectedDate.atTime(8, 0)
         )
     }
     
     if (showAddWorkTypeDialog) {
         AddWorkTypeDialog(
             onDismiss = { showAddWorkTypeDialog = false },
-            onSave = { name, icon, startTime, endTime, color ->
-                viewModel.addWorkType(name, icon, startTime, endTime, color)
+            onSave = { name, icon, startTime, endTime, color, is24Hour ->
+                viewModel.addWorkType(name, icon, startTime, endTime, color, is24Hour)
                 showAddWorkTypeDialog = false
                 scope.launch {
                     snackbarHostState.showSnackbar(context.getString(R.string.snackbar_work_type_added))
@@ -291,7 +307,8 @@ fun ScheduleScreen(
 @Composable
 fun TargetSleepCard(
     schedule: ScheduleEntity,
-    onAdjustClick: () -> Unit
+    onAdjustClick: () -> Unit,
+    onDeleteClick: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -303,13 +320,25 @@ fun TargetSleepCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = stringResource(R.string.schedule_target_sleep_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                IconButton(onClick = onAdjustClick) {
-                    Icon(Icons.Default.Edit, contentDescription = "Adjust")
+                Column {
+                    Text(
+                        text = schedule.workTypeName,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = stringResource(R.string.schedule_target_sleep_title),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f)
+                    )
+                }
+                Row {
+                    IconButton(onClick = onAdjustClick) {
+                        Icon(Icons.Default.Edit, contentDescription = "Adjust")
+                    }
+                    IconButton(onClick = onDeleteClick) {
+                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
+                    }
                 }
             }
             
@@ -456,8 +485,8 @@ fun TimeInputRow(label: String, time: LocalTime, onTimeChange: (LocalTime) -> Un
 fun CalendarView(
     selectedDate: LocalDate,
     onDateSelected: (LocalDate) -> Unit,
-    getWorkIcon: (LocalDate) -> String?,
-    getWorkColor: (LocalDate) -> Color
+    getWorkIcons: (LocalDate) -> List<String>,
+    getWorkColors: (LocalDate) -> List<Color>
 ) {
     val firstDayOfMonth = selectedDate.withDayOfMonth(1)
     val lastDayOfMonth = selectedDate.withDayOfMonth(selectedDate.lengthOfMonth())
@@ -502,8 +531,8 @@ fun CalendarView(
                 val day = dayOffset + 1
                 val date = firstDayOfMonth.withDayOfMonth(day)
                 val isSelected = date == selectedDate
-                val workIcon = getWorkIcon(date)
-                val workColor = getWorkColor(date)
+                val workIcons = getWorkIcons(date)
+                val workColors = getWorkColors(date)
                 
                 Box(
                     modifier = Modifier
@@ -520,12 +549,27 @@ fun CalendarView(
                             style = MaterialTheme.typography.bodySmall,
                             color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
                         )
-                        if (workIcon != null) {
-                            Text(text = workIcon, fontSize = 12.sp)
-                        } 
-                        if (workColor != Color.Transparent) {
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Box(modifier = Modifier.size(4.dp).background(workColor, CircleShape))
+                        Row(horizontalArrangement = Arrangement.Center) {
+                            workIcons.take(2).forEach { icon ->
+                                Text(text = icon, fontSize = 10.sp)
+                            }
+                            if (workIcons.size > 2) {
+                                Text(text = "+", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        
+                        Row(
+                            horizontalArrangement = Arrangement.Center,
+                            modifier = Modifier.padding(top = 2.dp)
+                        ) {
+                            workColors.take(3).forEach { color ->
+                                Box(
+                                    modifier = Modifier
+                                        .padding(horizontal = 1.dp)
+                                        .size(4.dp)
+                                        .background(color, CircleShape)
+                                )
+                            }
                         }
                     }
                 }
@@ -575,7 +619,7 @@ fun WeeklyScheduleView(
         ) {
             items(days) { date ->
                 val dateStr = date.format(DateTimeFormatter.ISO_LOCAL_DATE)
-                val currentSchedule = schedules.find { it.date == dateStr }
+                val dailySchedules = schedules.filter { it.date == dateStr }
                 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -593,12 +637,13 @@ fun WeeklyScheduleView(
                                 modifier = Modifier.width(70.dp)
                             )
                             
-                            if (currentSchedule != null) {
-                                val workType = workTypes.find { it.id == currentSchedule.workTypeId }
+                            dailySchedules.forEach { schedule ->
+                                val workType = workTypes.find { it.id == schedule.workTypeId }
                                 if (workType != null) {
                                     Surface(
                                         color = Color(workType.color).copy(alpha = 0.2f),
-                                        shape = RoundedCornerShape(4.dp)
+                                        shape = RoundedCornerShape(4.dp),
+                                        modifier = Modifier.padding(end = 4.dp)
                                     ) {
                                         Text(
                                             text = "${workType.icon} ${workType.name}",
@@ -615,7 +660,7 @@ fun WeeklyScheduleView(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             items(workTypes) { workType ->
-                                val isSelected = currentSchedule?.workTypeId == workType.id
+                                val isSelected = dailySchedules.any { it.workTypeId == workType.id }
                                 FilterChip(
                                     selected = isSelected,
                                     onClick = { onWorkTypeSelected(workType, date) },

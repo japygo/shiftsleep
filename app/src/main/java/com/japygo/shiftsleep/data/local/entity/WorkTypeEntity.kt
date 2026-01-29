@@ -12,5 +12,6 @@ data class WorkTypeEntity(
     val startTime: LocalTime,
     val endTime: LocalTime,
     val color: Int, // Color int
-    val isSystemDefault: Boolean = false // Day, Evening, Night
+    val isSystemDefault: Boolean = false, // Day, Evening, Night
+    val is24Hour: Boolean = false // New in Phase 2: Support for 24h duty
 )

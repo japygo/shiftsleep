@@ -85,7 +85,10 @@ class SleepAnalysisViewModel @Inject constructor(
         val sleepDebt = maxOf(0, 480 - session.durationMinutes.toInt()) // Target 8h
 
         // Calculate Nap
-        val nextSchedule = scheduleRepository.getScheduleByDate(today) ?: scheduleRepository.getScheduleByDate(today.plusDays(1))
+        val todaySchedules = scheduleRepository.getSchedulesByDate(today)
+        val tomorrowSchedules = scheduleRepository.getSchedulesByDate(today.plusDays(1))
+        val nextSchedule = todaySchedules.firstOrNull() ?: tomorrowSchedules.firstOrNull()
+        
         val nextWorkType = nextSchedule?.let { scheduleRepository.getWorkTypeById(it.workTypeId) }
         
         val hoursUntilWork = nextWorkType?.startTime?.let { startTime ->
@@ -96,11 +99,10 @@ class SleepAnalysisViewModel @Inject constructor(
                 24 - Duration.between(startTime, nowVal).toHours().toInt()
             }
         } ?: 24
-
+ 
         // Calculate Light Therapy & Nap Context
         val currentShiftCategory = nextWorkType?.startTime?.let { sleepTargetCalculator.categorizeShift(it) } ?: com.japygo.shiftsleep.domain.model.ShiftCategory.OFF
-        val tomorrowSchedule = scheduleRepository.getScheduleByDate(today.plusDays(1))
-        val tomorrowWorkType = tomorrowSchedule?.let { scheduleRepository.getWorkTypeById(it.workTypeId) }
+        val tomorrowWorkType = tomorrowSchedules.firstOrNull()?.let { scheduleRepository.getWorkTypeById(it.workTypeId) }
         val nextShiftCategory = tomorrowWorkType?.startTime?.let { sleepTargetCalculator.categorizeShift(it) } ?: com.japygo.shiftsleep.domain.model.ShiftCategory.OFF
 
         val napPrescription = napPrescriptionUseCase(
@@ -123,9 +125,9 @@ class SleepAnalysisViewModel @Inject constructor(
     }
 
     private suspend fun findUpcomingSleep(date: LocalDate): ClosedRange<LocalDateTime>? {
-        val schedule = scheduleRepository.getScheduleByDate(date)
-        val workType = schedule?.let { scheduleRepository.getWorkTypeById(it.workTypeId) }
-        val targetWindow = sleepTargetCalculator.calculateTargetSleepWindow(workType, date)
+        val schedules = scheduleRepository.getSchedulesByDate(date)
+        val workTypes = schedules.mapNotNull { scheduleRepository.getWorkTypeById(it.workTypeId) }
+        val targetWindow = sleepTargetCalculator.calculateTargetSleepWindow(workTypes, date)
         
         if (targetWindow.endInclusive.isAfter(LocalDateTime.now())) {
             return targetWindow

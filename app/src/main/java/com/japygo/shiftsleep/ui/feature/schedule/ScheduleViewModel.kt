@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.japygo.shiftsleep.data.local.entity.ScheduleEntity
 import com.japygo.shiftsleep.data.local.entity.WorkTypeEntity
+import com.japygo.shiftsleep.domain.repository.ScheduleRepository
 import com.japygo.shiftsleep.domain.usecase.schedule.GetSchedulesUseCase
 import com.japygo.shiftsleep.domain.usecase.schedule.GetWorkTypesUseCase
 import com.japygo.shiftsleep.domain.usecase.schedule.InitializeDefaultWorkTypesUseCase
@@ -34,6 +35,7 @@ class ScheduleViewModel @Inject constructor(
     private val addWorkTypeUseCase: com.japygo.shiftsleep.domain.usecase.schedule.AddWorkTypeUseCase,
     private val deleteWorkTypeUseCase: com.japygo.shiftsleep.domain.usecase.schedule.DeleteWorkTypeUseCase,
     private val replaceWorkTypeUseCase: ReplaceWorkTypeUseCase,
+    private val scheduleRepository: ScheduleRepository,
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context
 ) : ViewModel() {
 
@@ -103,7 +105,13 @@ class ScheduleViewModel @Inject constructor(
         }
     }
 
-    fun addWorkType(name: String, icon: String, startTime: java.time.LocalTime, endTime: java.time.LocalTime, color: Int) {
+    fun deleteScheduleById(id: Long) {
+        viewModelScope.launch {
+            scheduleRepository.deleteScheduleById(id)
+        }
+    }
+
+    fun addWorkType(name: String, icon: String, startTime: java.time.LocalTime, endTime: java.time.LocalTime, color: Int, is24Hour: Boolean = false) {
         viewModelScope.launch {
             try {
                 val workType = WorkTypeEntity(
@@ -112,7 +120,8 @@ class ScheduleViewModel @Inject constructor(
                     startTime = startTime,
                     endTime = endTime,
                     color = color,
-                    isSystemDefault = false
+                    isSystemDefault = false,
+                    is24Hour = is24Hour
                 )
                 addWorkTypeUseCase(workType)
             } catch (e: Exception) {

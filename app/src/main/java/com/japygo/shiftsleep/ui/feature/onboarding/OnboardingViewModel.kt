@@ -59,7 +59,7 @@ class OnboardingViewModel @Inject constructor(
 
             if (upcomingSchedule != null) {
                 val (date, workType) = upcomingSchedule
-                val window = sleepTargetCalculator.calculateTargetSleepWindow(workType, date)
+                val window = sleepTargetCalculator.calculateTargetSleepWindow(listOf(workType), date)
                 
                 _recommendation.value = OnboardingRecommendation(
                     workDate = date,
@@ -84,7 +84,7 @@ class OnboardingViewModel @Inject constructor(
     fun saveInitialSchedules(schedules: Map<LocalDate, WorkTypeEntity>) {
         viewModelScope.launch {
             schedules.forEach { (date, workType) ->
-                val window = sleepTargetCalculator.calculateTargetSleepWindow(workType, date)
+                val window = sleepTargetCalculator.calculateTargetSleepWindow(listOf(workType), date)
                 saveScheduleUseCase(
                     ScheduleEntity(
                         date = date.format(DateTimeFormatter.ISO_LOCAL_DATE),

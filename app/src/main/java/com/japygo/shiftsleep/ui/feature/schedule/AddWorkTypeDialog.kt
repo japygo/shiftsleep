@@ -28,13 +28,14 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun AddWorkTypeDialog(
     onDismiss: () -> Unit,
-    onSave: (String, String, LocalTime, LocalTime, Int) -> Unit
+    onSave: (String, String, LocalTime, LocalTime, Int, Boolean) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var selectedIcon by remember { mutableStateOf("☀️") }
     var startTime by remember { mutableStateOf(LocalTime.of(9, 0)) }
     var endTime by remember { mutableStateOf(LocalTime.of(18, 0)) }
     var selectedColor by remember { mutableStateOf(Color(0xFFFFA726)) } // Default Orange
+    var is24Hour by remember { mutableStateOf(false) }
 
     val availableIcons = listOf(
         "☀️", "🌙", "☁️", "🏭", "🏥", "👮", "🚒", "🏪", "💻", "☕", "🏠", "✈️", "🏋️", "📚", "💤"
@@ -139,13 +140,37 @@ fun AddWorkTypeDialog(
                         )
                     }
                 }
+
+                // 5. 24-hour Duty Toggle
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { is24Hour = !is24Hour }
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = is24Hour,
+                        onCheckedChange = { is24Hour = it }
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column {
+                        Text(text = "24시간 당직 근무", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            text = "퇴근 시간이 다음 날 시작 시간과 동일하게 설정됩니다.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
         },
         confirmButton = {
             Button(
                 onClick = {
                     if (name.isNotBlank()) {
-                        onSave(name, selectedIcon, startTime, endTime, selectedColor.toArgb())
+                        onSave(name, selectedIcon, startTime, endTime, selectedColor.toArgb(), is24Hour)
                         onDismiss()
                     }
                 },

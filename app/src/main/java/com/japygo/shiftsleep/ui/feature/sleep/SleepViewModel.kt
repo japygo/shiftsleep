@@ -48,8 +48,8 @@ class SleepViewModel @Inject constructor(
     }
     
     private suspend fun getTargetWindow(date: java.time.LocalDate): ClosedRange<java.time.LocalDateTime>? {
-        val schedule = scheduleRepository.getScheduleByDate(date)
-        val workType = schedule?.let { scheduleRepository.getWorkTypeById(it.workTypeId) }
-        return sleepTargetCalculator.calculateTargetSleepWindow(workType, date)
+        val schedules = scheduleRepository.getSchedulesByDate(date)
+        val workTypes = schedules.mapNotNull { scheduleRepository.getWorkTypeById(it.workTypeId) }
+        return sleepTargetCalculator.calculateTargetSleepWindow(workTypes, date)
     }
 }

@@ -89,7 +89,10 @@ class HomeViewModel @Inject constructor(
                 val cumulativeSleepDebt = debtResult.totalDebtMinutes
 
                 // Calculate Nap Prescription
-                val nextSchedule = scheduleRepository.getScheduleByDate(today) ?: scheduleRepository.getScheduleByDate(today.plusDays(1))
+                val todaySchedules = scheduleRepository.getSchedulesByDate(today)
+                val tomorrowSchedules = scheduleRepository.getSchedulesByDate(today.plusDays(1))
+                val nextSchedule = todaySchedules.firstOrNull() ?: tomorrowSchedules.firstOrNull()
+                
                 val nextWorkType = nextSchedule?.let { scheduleRepository.getWorkTypeById(it.workTypeId) }
                 val nextShiftCategory = nextWorkType?.startTime?.let { sleepTargetCalculator.categorizeShift(it) } ?: com.japygo.shiftsleep.domain.model.ShiftCategory.OFF
                 
@@ -98,6 +101,9 @@ class HomeViewModel @Inject constructor(
                     if (startTime.isAfter(nowVal)) {
                         Duration.between(nowVal, startTime).toHours().toInt()
                     } else {
+                        // Handle 24h duty or shift that already started? 
+                        // If it started, we might still want to check hours until NEXT shift.
+                        // For now, keep simple logic.
                         24 - Duration.between(startTime, nowVal).toHours().toInt()
                     }
                 } ?: 24 
@@ -133,13 +139,10 @@ class HomeViewModel @Inject constructor(
                 val currentShiftCategory = nextWorkType?.startTime?.let { sleepTargetCalculator.categorizeShift(it) } 
                     ?: com.japygo.shiftsleep.domain.model.ShiftCategory.OFF
                 
-                // Get next shift (tomorrow) - Already defined above as nextShiftCategory logic is bit mixed in original code
-                // Let's rely on valid nextShift logic
-                val tomorrowSchedule = scheduleRepository.getScheduleByDate(today.plusDays(1))
-                val tomorrowWorkType = tomorrowSchedule?.let { scheduleRepository.getWorkTypeById(it.workTypeId) }
+                val tomorrowWorkType = tomorrowSchedules.firstOrNull()?.let { scheduleRepository.getWorkTypeById(it.workTypeId) }
                 val tomorrowShiftCategory = tomorrowWorkType?.startTime?.let { sleepTargetCalculator.categorizeShift(it) }
                     ?: com.japygo.shiftsleep.domain.model.ShiftCategory.OFF
-
+ 
                 val lightTherapyAdvice = lightTherapyUseCase(
                     currentShift = currentShiftCategory,
                     nextShift = tomorrowShiftCategory
@@ -208,21 +211,20 @@ class HomeViewModel @Inject constructor(
     }
 
     private suspend fun findUpcomingSleep(date: LocalDate): ClosedRange<LocalDateTime>? {
-        val schedule = scheduleRepository.getScheduleByDate(date)
-        val workType = schedule?.let { scheduleRepository.getWorkTypeById(it.workTypeId) }
+        val schedules = scheduleRepository.getSchedulesByDate(date)
+        val workTypes = schedules.mapNotNull { scheduleRepository.getWorkTypeById(it.workTypeId) }
         
-        // Fetch context
-        val prevSchedule = scheduleRepository.getScheduleByDate(date.minusDays(1))
-        val prevWorkType = prevSchedule?.let { scheduleRepository.getWorkTypeById(it.workTypeId) }
+        val prevSchedules = scheduleRepository.getSchedulesByDate(date.minusDays(1))
+        val prevWorkTypes = prevSchedules.mapNotNull { scheduleRepository.getWorkTypeById(it.workTypeId) }
 
-        val nextSchedule = scheduleRepository.getScheduleByDate(date.plusDays(1))
-        val nextWorkType = nextSchedule?.let { scheduleRepository.getWorkTypeById(it.workTypeId) }
+        val nextSchedules = scheduleRepository.getSchedulesByDate(date.plusDays(1))
+        val nextWorkTypes = nextSchedules.mapNotNull { scheduleRepository.getWorkTypeById(it.workTypeId) }
 
         val targetWindow = sleepTargetCalculator.calculateTargetSleepWindow(
-            workType = workType, 
+            workTypes = workTypes, 
             workDate = date,
-            previousWorkType = prevWorkType,
-            nextWorkType = nextWorkType
+            previousWorkTypes = prevWorkTypes,
+            nextWorkTypes = nextWorkTypes
         )
         
         // Return if bed time is in future relative to now (with some buffer, e.g. not passed significantly)
