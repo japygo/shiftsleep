@@ -247,4 +247,16 @@
     <string name="notification_light_title">Light Therapy Guide</string>
     <string name="notification_light_msg">It\'s time to seek or block light. Check the app for detailed guidance.</string>
     <string name="battery_optimize_dontkillmyapp">Manufacturer-specific guides (DontKillMyApp)</string>
+
+    <string name="nap_reason_prophylactic">Prophylactic Nap for Night Shift</string>
+    <string name="nap_type_prophylactic">Prophylactic Nap - Prevention</string>
+
+    <string name="analysis_grade_good">Very Good</string>
+    <string name="analysis_grade_fair">Fair</string>
+
+    <!-- Sleep Debt Severity -->
+    <string name="debt_severity_critical">Critical Sleep Debt</string>
+    <string name="debt_severity_severe">Sleep Debt Warning</string>
+    <string name="debt_severity_moderate">Sleep Deficit Caution</string>
+    <string name="debt_severity_mild">Good</string>
 </resources>

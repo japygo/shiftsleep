@@ -56,12 +56,25 @@ class SleepScoreCalculator @Inject constructor() {
         // For MVP: Assume 20% is deep by default, reduce based on movement density.
         // Or: 100% - (Awake%) - (Light%)
         // Let's use a simpler heuristic based on PRD:
-        // Deep Sleep Estimate = TotalBed - Awake - Snoring - (Light Sleep Factor)
-        // Let's just use a ratio inverse to movement frequency.
-        val movementDensity = if (totalBedMinutes > 0) highMovementCount.toFloat() / totalBedMinutes else 0f
-        // Baseline 25% deep sleep, reduced by movement density
-        // If density is 0 (dead still), 25%. If density is 0.5 (moving half the time), 0%.
-        val deepSleepRatio = (0.25f - (movementDensity * 0.5f)).coerceIn(0.05f, 0.30f)
+        // Estimate Deep Sleep - Refined Heuristic (PRD 2.3 / Cole et al. 1992 principles)
+        // Deep Sleep is characterized by very low movement (< 0.05g).
+        // Our logs capture movements > 1.2 magnitude. 
+        // Absence of logs implies stillness (likely Deep or Light).
+        
+        // Revised Logic:
+        // Base Deep Sleep Cap: 20-25% (Typical healthy adult).
+        // Penalize heavily for "High" movements (> 2.5), reducing deep sleep potential blocks.
+        // Penalize moderately for "Medium" movements (> 1.2).
+        
+        val deepSleepBaseRatio = 0.22f // Target ~22%
+        
+        // Calculate a "Disruption Factor"
+        // If density is high, Deep Sleep becomes impossible.
+        // Penalty = (movementCount * 1.5 mins) / totalMinutes
+        val disruptionPenalty = (highMovementCount * 1.5f + veryHighMovementCount * 3.0f) / totalBedMinutes
+        
+        // Remaining capacity for Deep Sleep
+        val deepSleepRatio = (deepSleepBaseRatio - disruptionPenalty).coerceIn(0.05f, 0.25f)
         val deepSleepMinutes = (totalBedMinutes * deepSleepRatio).toInt()
         
         // 1. Quantity Score (Max 50)

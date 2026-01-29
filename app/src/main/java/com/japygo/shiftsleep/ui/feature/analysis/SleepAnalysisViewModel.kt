@@ -78,17 +78,18 @@ class SleepAnalysisViewModel @Inject constructor(
             }
         } ?: 24
 
+        // Calculate Light Therapy & Nap Context
+        val currentShiftCategory = nextWorkType?.startTime?.let { sleepTargetCalculator.categorizeShift(it) } ?: com.japygo.shiftsleep.domain.model.ShiftCategory.OFF
+        val tomorrowSchedule = scheduleRepository.getScheduleByDate(today.plusDays(1))
+        val tomorrowWorkType = tomorrowSchedule?.let { scheduleRepository.getWorkTypeById(it.workTypeId) }
+        val nextShiftCategory = tomorrowWorkType?.startTime?.let { sleepTargetCalculator.categorizeShift(it) } ?: com.japygo.shiftsleep.domain.model.ShiftCategory.OFF
+
         val napPrescription = napPrescriptionUseCase(
             sleepDebt = sleepDebt,
             hoursUntilWork = hoursUntilWork,
-            isNapTaken = false // Just woke up, haven't taken nap yet
+            isNapTaken = false, // Just woke up, haven't taken nap yet
+            nextShiftCategory = nextShiftCategory
         )
-
-        // Calculate Light Therapy
-        val currentShiftCategory = nextWorkType?.startTime?.let { sleepTargetCalculator.categorizeShift(it) } ?: ShiftCategory.OFF
-        val tomorrowSchedule = scheduleRepository.getScheduleByDate(today.plusDays(1))
-        val tomorrowWorkType = tomorrowSchedule?.let { scheduleRepository.getWorkTypeById(it.workTypeId) }
-        val nextShiftCategory = tomorrowWorkType?.startTime?.let { sleepTargetCalculator.categorizeShift(it) } ?: ShiftCategory.OFF
 
         val lightTherapyAdvice = lightTherapyUseCase(
             currentShift = currentShiftCategory,

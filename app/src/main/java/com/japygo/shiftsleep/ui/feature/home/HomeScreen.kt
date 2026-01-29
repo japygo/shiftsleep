@@ -340,21 +340,28 @@ fun HomeContent(
                                 }
                             }
 
-                            // Sleep Duration Warning
-                            if (state.sleepWarningStatus != SleepWarningStatus.None) {
-                                val warningMessage = when (state.sleepWarningStatus) {
+                            // Sleep Duration / Debt Warning
+                            val debtSeverity = state.sleepDebtResult?.severity
+                            val warningMessage = if (debtSeverity != null && debtSeverity != com.japygo.shiftsleep.domain.util.SleepDebtCalculator.DebtSeverity.MILD) {
+                                when(debtSeverity) {
+                                    com.japygo.shiftsleep.domain.util.SleepDebtCalculator.DebtSeverity.CRITICAL -> stringResource(R.string.debt_severity_critical)
+                                    com.japygo.shiftsleep.domain.util.SleepDebtCalculator.DebtSeverity.SEVERE -> stringResource(R.string.debt_severity_severe)
+                                    com.japygo.shiftsleep.domain.util.SleepDebtCalculator.DebtSeverity.MODERATE -> stringResource(R.string.debt_severity_moderate)
+                                    else -> ""
+                                }
+                            } else if (state.sleepWarningStatus != SleepWarningStatus.None) {
+                                when (state.sleepWarningStatus) {
                                     SleepWarningStatus.Insufficient -> stringResource(R.string.warning_insufficient_sleep)
                                     SleepWarningStatus.Excessive -> stringResource(R.string.warning_excessive_sleep)
                                     else -> ""
                                 }
+                            } else ""
+
+                            if (warningMessage.isNotEmpty()) {
                                 Text(
                                     text = warningMessage,
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.errorContainer, // Make it pop against primary background? 
-                                    // Actually background is Primary gradient. 
-                                    // PrimaryContainer text might be better or Error container on Primary?
-                                    // Let's use a custom color or tertiaryContainer again which is readable on Primary.
-                                    // Or just Color.Yellow / Color.Red
+                                    color = MaterialTheme.colorScheme.errorContainer, 
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(bottom = 8.dp)
                                 )

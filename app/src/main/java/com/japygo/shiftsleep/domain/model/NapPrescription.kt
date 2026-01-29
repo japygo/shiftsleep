@@ -14,4 +14,5 @@ sealed interface NapReason {
     data object MicroFatigue : NapReason
     data object PowerRecovery : NapReason
     data object FullRestoration : NapReason
+    data object Prophylactic : NapReason
 }

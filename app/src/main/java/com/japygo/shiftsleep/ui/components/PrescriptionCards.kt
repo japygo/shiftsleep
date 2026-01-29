@@ -68,6 +68,7 @@ fun NapSuggestionCard(
                 NapReason.MicroFatigue -> stringResource(R.string.nap_reason_micro_fatigue)
                 NapReason.PowerRecovery -> stringResource(R.string.nap_reason_power_recovery)
                 NapReason.FullRestoration -> stringResource(R.string.nap_reason_full_restoration)
+                NapReason.Prophylactic -> stringResource(R.string.nap_reason_prophylactic)
             }
             
             Text(
@@ -112,6 +113,7 @@ fun getNapTypeDescription(type: NapType): String {
         NapType.MICRO_NAP -> stringResource(R.string.nap_type_micro)
         NapType.POWER_NAP -> stringResource(R.string.nap_type_power)
         NapType.FULL_CYCLE -> stringResource(R.string.nap_type_full)
+        NapType.PROPHYLACTIC -> stringResource(R.string.nap_type_prophylactic)
     }
 }
 

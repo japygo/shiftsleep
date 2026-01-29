@@ -39,7 +39,8 @@ class HomeViewModel @Inject constructor(
     private val alarmScheduler: com.japygo.shiftsleep.domain.util.AlarmScheduler,
     private val userPreferencesRepository: com.japygo.shiftsleep.domain.repository.UserPreferencesRepository,
     private val checkSWSDUseCase: CheckSWSDUseCase,
-    private val sleepTargetCalculator: SleepTargetCalculator
+    private val sleepTargetCalculator: SleepTargetCalculator,
+    private val sleepDebtCalculator: com.japygo.shiftsleep.domain.util.SleepDebtCalculator
 ) : ViewModel() {
 
     val trackingFailureOccurred = userPreferencesRepository.trackingFailureOccurred
@@ -71,9 +72,17 @@ class HomeViewModel @Inject constructor(
                     alarmScheduler.scheduleSleepReminder(it.start)
                 }
 
+                // SWSD Logic: Fetch last 7 sessions
+                val recentSessions = sleepRepository.getRecentSessions(7)
+                
+                // Calculate Cumulative Debt
+                val debtResult = sleepDebtCalculator.calculate(recentSessions)
+                val cumulativeSleepDebt = debtResult.totalDebtMinutes
+
                 // Calculate Nap Prescription
                 val nextSchedule = scheduleRepository.getScheduleByDate(today) ?: scheduleRepository.getScheduleByDate(today.plusDays(1))
                 val nextWorkType = nextSchedule?.let { scheduleRepository.getWorkTypeById(it.workTypeId) }
+                val nextShiftCategory = nextWorkType?.startTime?.let { sleepTargetCalculator.categorizeShift(it) } ?: com.japygo.shiftsleep.domain.model.ShiftCategory.OFF
                 
                 val hoursUntilWork = nextWorkType?.startTime?.let { startTime ->
                     val nowVal = LocalTime.now()
@@ -84,25 +93,21 @@ class HomeViewModel @Inject constructor(
                     }
                 } ?: 24 
 
-                val sleepDebt = lastSession?.let {
-                   (480 - it.durationMinutes.toInt()) // Target 8h (480m) - Actual
-                } ?: 0
-
                 // Check isNapTaken
                 val lastNapTime = userPreferencesRepository.lastNapTimestamp.firstOrNull() ?: 0L
-                val isNapTaken = LocalDate.ofEpochDay(lastNapTime / (24 * 60 * 60 * 1000)).isEqual(today) 
                 val lastNapDate = java.time.Instant.ofEpochMilli(lastNapTime).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
                 val actualIsNapTaken = lastNapDate.isEqual(today)
 
                 val napPrescription = napPrescriptionUseCase(
-                    sleepDebt = maxOf(0, sleepDebt),
+                    sleepDebt = maxOf(0, cumulativeSleepDebt),
                     hoursUntilWork = hoursUntilWork,
-                    isNapTaken = actualIsNapTaken
+                    isNapTaken = actualIsNapTaken,
+                    nextShiftCategory = nextShiftCategory
                 )
 
                 // Main Sleep Adjustment
                 val sleepAdjustment = mainSleepAdjustmentUseCase(
-                    sleepDebt = maxOf(0, sleepDebt),
+                    sleepDebt = maxOf(0, cumulativeSleepDebt),
                     isNapTaken = actualIsNapTaken
                 )
                 
@@ -119,16 +124,18 @@ class HomeViewModel @Inject constructor(
                 val currentShiftCategory = nextWorkType?.startTime?.let { sleepTargetCalculator.categorizeShift(it) } 
                     ?: com.japygo.shiftsleep.domain.model.ShiftCategory.OFF
                 
-                // Get next shift (tomorrow)
+                // Get next shift (tomorrow) - Already defined above as nextShiftCategory logic is bit mixed in original code
+                // Let's rely on valid nextShift logic
                 val tomorrowSchedule = scheduleRepository.getScheduleByDate(today.plusDays(1))
                 val tomorrowWorkType = tomorrowSchedule?.let { scheduleRepository.getWorkTypeById(it.workTypeId) }
-                val nextShiftCategory = tomorrowWorkType?.startTime?.let { sleepTargetCalculator.categorizeShift(it) }
+                val tomorrowShiftCategory = tomorrowWorkType?.startTime?.let { sleepTargetCalculator.categorizeShift(it) }
                     ?: com.japygo.shiftsleep.domain.model.ShiftCategory.OFF
 
                 val lightTherapyAdvice = lightTherapyUseCase(
                     currentShift = currentShiftCategory,
-                    nextShift = nextShiftCategory
+                    nextShift = tomorrowShiftCategory
                 )
+
 
                 // Schedule Light Therapy Notification
                 if (userPreferencesRepository.getUserPreferences().firstOrNull()?.photoNotiEnabled == true) {
@@ -161,18 +168,17 @@ class HomeViewModel @Inject constructor(
                 val caffeineLimitTime = adjustedUpcomingSleep?.start?.minusHours(6)
 
                 // Sleep Warning Logic
-                val sleepDurationHours = adjustedUpcomingSleep?.let {
-                    Duration.between(it.start, it.endInclusive).toMinutes() / 60.0
-                } ?: 0.0
+                // Use the simplified logic from code or the DebtResult severity?
+                // Let's mapping DebtResult to UI State if needed, or keep existing 'Insuff/Excess' for *target*.
+                // The PRD implies using Debt for warnings.
                 
-                val sleepWarningStatus = when {
-                    sleepDurationHours > 0 && sleepDurationHours < 7 -> SleepWarningStatus.Insufficient
-                    sleepDurationHours > 10 -> SleepWarningStatus.Excessive
-                    else -> SleepWarningStatus.None
+                val sleepWarningStatus = when(debtResult.severity) {
+                     com.japygo.shiftsleep.domain.util.SleepDebtCalculator.DebtSeverity.CRITICAL, 
+                     com.japygo.shiftsleep.domain.util.SleepDebtCalculator.DebtSeverity.SEVERE -> SleepWarningStatus.Insufficient
+                     // com.japygo.shiftsleep.domain.util.SleepDebtCalculator.DebtSeverity.MILD -> SleepWarningStatus.None
+                     else -> SleepWarningStatus.None
                 }
 
-                // SWSD Logic: Fetch last 7 sessions
-                val recentSessions = sleepRepository.getRecentSessions(7)
                 val swsdType = checkSWSDUseCase(recentSessions)
 
                 _uiState.value = HomeUiState.Success(
@@ -185,7 +191,8 @@ class HomeViewModel @Inject constructor(
                     lightTherapyAdvice = lightTherapyAdvice,
                     caffeineLimitTime = caffeineLimitTime,
                     sleepWarningStatus = sleepWarningStatus,
-                    swsdType = swsdType
+                    swsdType = swsdType,
+                    sleepDebtResult = debtResult
                 )
             }
         }
@@ -241,7 +248,8 @@ sealed interface HomeUiState {
         val lightTherapyAdvice: LightTherapyAdvice? = null,
         val caffeineLimitTime: LocalDateTime? = null,
         val sleepWarningStatus: SleepWarningStatus = SleepWarningStatus.None,
-        val swsdType: SWSDType = SWSDType.NONE
+        val swsdType: SWSDType = SWSDType.NONE,
+        val sleepDebtResult: com.japygo.shiftsleep.domain.util.SleepDebtCalculator.DebtResult? = null
     ) : HomeUiState
 }
 

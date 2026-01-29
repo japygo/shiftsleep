@@ -85,6 +85,8 @@
     <string name="nap_reason_micro_fatigue">가벼운 피로 회복을 위한 마이크로 낮잠</string>
     <string name="nap_reason_power_recovery">수면 관성 없는 피로 회복 (Power Nap)</string>
     <string name="nap_reason_full_restoration">완전한 회복을 위한 풀 사이클 (Full Cycle)</string>
+    <string name="nap_reason_prophylactic">야간 근무 전 예방적 낮잠 (Prophylactic)</string>
+    <string name="nap_type_prophylactic">Prophylactic Nap - 예방적 수면</string>
 
     <!-- Phototherapy -->
     <string name="pt_title">광 노출 가이드</string>
@@ -102,12 +104,12 @@
     <string name="caffeine_status_avoid">🚫 카페인 섭취 금지 (취침 6시간 전)</string>
 
     <!-- Sleep Warning -->
-    <string name="warning_insufficient_sleep">⚠️ 수면 부족 위험 (&lt;7h)</string>
-    <string name="warning_excessive_sleep">⚠️ 수면 과다 주의 (&gt;10h)</string>
+    <string name="warning_insufficient_sleep">⚠️ 수면 부족 위험 (Insufficient &lt; 7h)</string>
+    <string name="warning_excessive_sleep">⚠️ 수면 과다 주의 (Excessive &gt; 10h)</string>
 
     <!-- SWSD Warnings -->
-    <string name="swsd_title_high">⚠️ 교대 근무 수면 장애(SWSD) 위험</string>
-    <string name="swsd_msg_high">최근 수면의 질이 지속적으로 낮습니다. 만성 피로와 불면증이 의심된다면 전문가 상담을 권장합니다.</string>
+    <string name="swsd_title_high">⚠️ SWSD 위험 (High Risk)</string>
+    <string name="swsd_msg_high">지속적으로 수면 질이 낮습니다. 만성 피로/불면증 상담 권장 (Chronic fatigue/insomnia risk).</string>
     
     <string name="swsd_title_medium">주의: 수면 효율 저하</string>
     <string name="swsd_msg_medium">최근 수면 점수가 낮습니다. 근무 스케줄 조정이나 수면 환경 개선이 필요합니다.</string>
@@ -247,4 +249,9 @@
     <string name="notification_light_title">광노출 가이드</string>
     <string name="notification_light_msg">지금은 빛을 쬐거나 차단해야 하는 시간입니다. 앱에서 상세 가이드를 확인하세요.</string>
     <string name="battery_optimize_dontkillmyapp">제조사별 설정 가이드 (DontKillMyApp)</string>
+    <!-- Sleep Debt Severity -->
+    <string name="debt_severity_critical">심각한 수면 부채 (Critical Sleep Debt)</string>
+    <string name="debt_severity_severe">수면 부채 경고 (Sleep Debt Warning)</string>
+    <string name="debt_severity_moderate">수면 부족 주의 (Sleep Deficit)</string>
+    <string name="debt_severity_mild">양호 (Good)</string>
 </resources>
