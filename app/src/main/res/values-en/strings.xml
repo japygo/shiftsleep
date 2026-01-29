@@ -98,6 +98,7 @@
     <string name="pt_reason_delay">Spend %d min under bright light in evening. Helps adapt to night shift.</string>
     <string name="pt_reason_alertness">Get sunlight for %d min after waking. Boosts alertness.</string>
     <string name="pt_reason_melatonin">Wear sunglasses to avoid light. Helps preserve melatonin.</string>
+    <string name="split_shift_sleep_note">Sleep between split shifts</string>
 
     <!-- Caffeine Guidance -->
     <string name="caffeine_status_ok">☕ Caffeine OK</string>
@@ -255,10 +256,10 @@
     <string name="analysis_grade_fair">Fair</string>
 
     <!-- Transition Logic Rationales -->
-    <string name="rationale_night_to_off">Recovery sleep after Night shift (Sallinen et al., 2008):\n- 9-10h sleep recovers 50-70% of sleep debt.\n- 09:00 bedtime matches peak sleep pressure.</string>
-    <string name="rationale_off_to_night">Prophylactic Sleep (Harma et al., 1989):\n- 4-7h nap before night shift optimizes performance.\n- 14:00 aligns with afternoon circadian dip.</string>
-    <string name="rationale_night_to_day_1">Gradual Transition (Eastman et al., 1995):\n- Split sleep strategy available.\n- Light exposure + timed sleep adjusts 80% of rhythm.</string>
-    <string name="rationale_day_to_night_1">Anchor Sleep Strategy (Smith et al., 1998):\n- 4-7h \'Anchor Sleep\' effectively reserves energy.\n- Split sleep (Normal + Nap) is superior to single sleep.</string>
+    <string name="rationale_night_to_off">Recovery sleep after Night shift:\n- 9-10h of sleep is the most effective way to recover from fatigue.\n- Sleeping 1-2 hours after work helps you fall asleep more deeply.</string>
+    <string name="rationale_off_to_night">Prophylactic nap to prepare for the night shift:\n- Nap in the afternoon to stay alert during the night.\n- A 4-7h nap is key to maintaining your condition for night work.</string>
+    <string name="rationale_night_to_day_1">Gradual transition strategy to return to a daytime rhythm:\n- Splitting your sleep is much more effective for rhythm adjustment.\n- Proper light exposure and sleep timing help you adapt quickly.</string>
+    <string name="rationale_day_to_night_1">Anchor sleep strategy for night shift adaptation:\n- 4-7h of regular sleep before night work effectively reserves energy.\n- Combining normal sleep and a prep nap works better to maintain focus.</string>
 
     <!-- Sleep Debt Severity -->
     <string name="debt_severity_critical">Critical Sleep Debt</string>
@@ -290,4 +291,18 @@
     <string name="settings_battery_optimization">Ignore Battery Optimization</string>
     <string name="settings_battery_optimized">Optimized (Risk of Stop)</string>
     <string name="settings_battery_unrestricted">Unrestricted (Recommended)</string>
+    <!-- Unscheduled Day Advice -->
+    <string name="advice_no_schedule_title">No Schedule Found</string>
+    <string name="advice_no_schedule_msg">No upcoming schedule. Maintain a regular sleep routine to protect your body clock.</string>
+    <string name="advice_routine_sleep_action">Maintain Routine</string>
+    <string name="rationale_consecutive_off">Rhythm Guide for Consecutive Off Days:\n- We recommend sleeping between 11:00 PM and 7:00 AM for a stable routine.\n- A consistent wake-up time helps your body rhythm recover quickly.</string>
+    <!-- Battery Guide -->
+    <string name="battery_guide_title">Manufacturer Setup Guide</string>
+    <string name="battery_guide_samsung_title">Samsung (Galaxy)</string>
+    <string name="battery_guide_samsung_desc">1. Settings > Apps > ShiftSleep\n2. Battery > Select \'Unrestricted\'\n3. (Optional) Settings > Battery > Auto optimization > Turn off \'Auto optimize daily\'</string>
+    <string name="battery_guide_xiaomi_title">Xiaomi (MIUI)</string>
+    <string name="battery_guide_xiaomi_desc">1. Settings > Apps > Manage apps > ShiftSleep\n2. Battery saver > Select \'No restrictions\'\n3. Autostart > Enable</string>
+    <string name="battery_guide_pixel_title">Google (Pixel / Stock Android)</string>
+    <string name="battery_guide_pixel_desc">1. Settings > Apps > See all apps > ShiftSleep\n2. Battery > Select \'Unrestricted\'</string>
+    <string name="battery_guide_general_desc">If you are using a different device, tap the button below to see manufacturer-specific settings.</string>
 </resources>

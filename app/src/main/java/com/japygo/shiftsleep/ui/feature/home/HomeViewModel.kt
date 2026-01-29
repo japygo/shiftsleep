@@ -17,6 +17,8 @@ import com.japygo.shiftsleep.domain.usecase.LightTherapyUseCase
 import com.japygo.shiftsleep.domain.model.LightTherapyAdvice
 import com.japygo.shiftsleep.domain.model.SWSDType
 import com.japygo.shiftsleep.domain.usecase.CheckSWSDUseCase
+import com.japygo.shiftsleep.ui.common.UiText
+import com.japygo.shiftsleep.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -193,10 +195,20 @@ class HomeViewModel @Inject constructor(
 
                 val swsdType = checkSWSDUseCase(recentSessions)
 
+                // Final Advice adjustment for unscheduled days
+                val finalAdvice = if (upcomingSleep == null && lastSession == null) {
+                    SleepAdvice(
+                        message = UiText.StringResource(R.string.advice_no_schedule_msg),
+                        action = UiText.StringResource(R.string.advice_routine_sleep_action)
+                    )
+                } else {
+                    advice
+                }
+
                 _uiState.value = HomeUiState.Success(
                     energyLevel = energyLevel,
                     lastSleepSession = lastSession,
-                    sleepAdvice = advice,
+                    sleepAdvice = finalAdvice,
                     upcomingSleepTarget = adjustedUpcomingSleep,
                     napPrescription = napPrescription,
                     sleepAdjustment = sleepAdjustment,

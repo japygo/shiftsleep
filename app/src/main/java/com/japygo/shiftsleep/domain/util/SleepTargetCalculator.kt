@@ -87,7 +87,7 @@ class SleepTargetCalculator @Inject constructor(
                     val wakeTime = nextShiftStart.minusMinutes(commuteMinutes + 60) // 1h prep
                     
                     if (wakeTime.isAfter(bedTime)) {
-                        schedules.add(SleepSchedule(bedTime, wakeTime, SleepType.NORMAL, note = "분할 근무 사이의 수면"))
+                        schedules.add(SleepSchedule(bedTime, wakeTime, SleepType.NORMAL, note = context.getString(com.japygo.shiftsleep.R.string.split_shift_sleep_note)))
                     }
                 }
             }
@@ -163,14 +163,25 @@ class SleepTargetCalculator @Inject constructor(
         }
 
         if (nextShift == ShiftCategory.NIGHT) {
+             // Prepare for Night Shift (Prophylactic Nap or slightly earlier bedtime)
+             // If today is Off and tomorrow is Night, we recommend standard sleep + nap tomorrow
+             // But for today, just routine sleep.
              val bedTime = LocalDateTime.of(date, LocalTime.of(23, 0))
              val wakeTime = bedTime.plusHours(targetSleepHours)
              return listOf(SleepSchedule(bedTime, wakeTime, SleepType.NORMAL))
         }
 
+        // Consecutive Off Days or No Schedule
         val bedTime = LocalDateTime.of(date, LocalTime.of(23, 0))
-        val wakeTime = bedTime.plusHours(targetSleepHours + 1) 
-        return listOf(SleepSchedule(bedTime, wakeTime, SleepType.NORMAL))
+        val wakeTime = bedTime.plusHours(targetSleepHours + 1) // Slightly longer sleep on off days
+        return listOf(
+            SleepSchedule(
+                bedTime, 
+                wakeTime, 
+                SleepType.NORMAL, 
+                note = context.getString(com.japygo.shiftsleep.R.string.rationale_consecutive_off)
+            )
+        )
     }
 
     private fun calculateEndTime(date: LocalDate, workType: WorkTypeEntity): LocalDateTime {

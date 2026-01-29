@@ -22,6 +22,7 @@ import com.japygo.shiftsleep.R
 @Composable
 fun SettingsScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToBatteryGuide: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val preferences by viewModel.userPreferences.collectAsState()
@@ -183,6 +184,16 @@ fun SettingsScreen(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            }
+
+            // Manufacturer specific guide button
+            OutlinedButton(
+                onClick = onNavigateToBatteryGuide,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Default.ArrowForward, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.battery_optimize_dontkillmyapp))
             }
 
             Divider(modifier = Modifier.padding(vertical = 8.dp))

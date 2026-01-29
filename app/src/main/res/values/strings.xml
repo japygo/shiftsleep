@@ -98,6 +98,7 @@
     <string name="pt_reason_delay">저녁에 밝은 조명 아래서 %d분 보내세요. 야간 근무에 적응하기 쉬워집니다.</string>
     <string name="pt_reason_alertness">기상 후 %d분간 햇빛을 쬐세요. 더 또렷하게 깨어날 수 있습니다.</string>
     <string name="pt_reason_melatonin">선글라스를 착용하여 빛을 피하세요. 멜라토닌 분비를 돕습니다.</string>
+    <string name="split_shift_sleep_note">분할 근무 사이의 수면</string>
 
     <!-- Caffeine Guidance -->
     <string name="caffeine_status_ok">☕ 카페인 섭취 가능</string>
@@ -251,10 +252,10 @@
     <string name="battery_optimize_dontkillmyapp">제조사별 설정 가이드 (DontKillMyApp)</string>
 
     <!-- Transition Logic Rationales -->
-    <string name="rationale_night_to_off">야간 근무 후 회복 수면 (Sallinen et al., 2008):\n- 9-10시간 수면으로 수면 부채 50-70% 회복\n- 취침 시간(09:00)은 수면 압력 극대화 시점</string>
-    <string name="rationale_off_to_night">예방적 수면 (Prophylactic Sleep Strategy):\n- 야간 근무 전 낮잠으로 각성도 유지\n- 4-7시간 낮잠이 야간 성능 최적화</string>
-    <string name="rationale_night_to_day_1">점진적 전환 (Eastman et al., 1995):\n- 1일 전환 시 수면 분할 전략 효과적\n- 광 노출 + 수면 타이밍으로 80% 적응 가능</string>
-    <string name="rationale_day_to_night_1">앵커 수면 전략 (Smith et al., 1998):\n- 야간 근무 전 4-7시간 "앵커 수면" 효과적\n- 수면 분할(정상 수면 + 준비 낮잠)이 단일 수면보다 우수</string>
+    <string name="rationale_night_to_off">야간 근무 후에는 충분한 회복 수면이 필요합니다.\n- 9-10시간 정도 푹 자면 피로 회복에 가장 효과적입니다.\n- 퇴근 후 바로 자기보다 1-2시간 뒤에 취침하는 것이 숙면에 도움됩니다.</string>
+    <string name="rationale_off_to_night">야간 근무를 준비하기 위한 예방적 낮잠입니다.\n- 밤샘 근무 중 집중력을 유지하기 위해 오후에 미리 자두는 것이 좋습니다.\n- 4-7시간 정도의 충분한 낮잠이 야근 컨디션 조절에 핵심입니다.</string>
+    <string name="rationale_night_to_day_1">주간 생활로 돌아가기 위한 점진적 전환 전략입니다.\n- 잠을 나누어 자면 리듬 전환에 훨씬 효과적입니다.\n- 적절한 광 노출과 수면 타이밍으로 빠르게 적응할 수 있습니다.</string>
+    <string name="rationale_day_to_night_1">야간 근무 적응을 위한 앵커 수면 전략입니다.\n- 야간 근무 전 4-7시간의 규칙적인 수면이 에너지 비축에 효과적입니다.\n- 정상 수면과 준비 낮잠을 병행하는 것이 컨디션 유지에 더 좋습니다.</string>
 
     <!-- Sleep Debt Severity -->
     <string name="debt_severity_critical">심각한 수면 부채 (Critical Sleep Debt)</string>
@@ -285,4 +286,18 @@
     <string name="settings_battery_optimization">배터리 최적화 제외</string>
     <string name="settings_battery_optimized">배터리 최적화 중 (중단 위험)</string>
     <string name="settings_battery_unrestricted">제한 없음 (권장)</string>
+    <!-- Unscheduled Day Advice -->
+    <string name="advice_no_schedule_title">등록된 스케줄 없음</string>
+    <string name="advice_no_schedule_msg">스케줄이 없습니다. 규칙적인 수면 리듬을 유지하여 생체 시계를 보호하세요.</string>
+    <string name="advice_routine_sleep_action">루틴 수면 유지</string>
+    <string name="rationale_consecutive_off">연속 휴무 시 리듬 관리 가이드:\n- 규칙적인 생활을 위해 밤 11시에서 아침 7시 사이 수면을 권장합니다.\n- 일정한 기상 시간은 흐트러진 생체 리듬을 빠르게 회복시켜 줍니다.</string>
+    <!-- Battery Guide -->
+    <string name="battery_guide_title">제조사별 설정 가이드</string>
+    <string name="battery_guide_samsung_title">Samsung (Galaxy)</string>
+    <string name="battery_guide_samsung_desc">1. 설정 > 애플리케이션 > ShiftSleep 선택\n2. 배터리 > \'제한 없음\' 선택\n3. (필요시) 설정 > 배터리 > 자동 최적화 > \'매일 자동 최적화\' 끄기</string>
+    <string name="battery_guide_xiaomi_title">Xiaomi (MIUI)</string>
+    <string name="battery_guide_xiaomi_desc">1. 설정 > 앱 > 앱 관리 > ShiftSleep 선택\n2. 배터리 절약 > \'제한 없음\' 선택\n3. 자동 시작 > \'활성화\'</string>
+    <string name="battery_guide_pixel_title">Google (Pixel / Stock Android)</string>
+    <string name="battery_guide_pixel_desc">1. 설정 > 앱 > 모든 앱 보기 > ShiftSleep 선택\n2. 배터리 > \'제한 없음\' 선택</string>
+    <string name="battery_guide_general_desc">다른 기기를 사용 중이시라면 아래 버튼을 눌러 제조업체별 상세 설정을 확인하세요.</string>
 </resources>

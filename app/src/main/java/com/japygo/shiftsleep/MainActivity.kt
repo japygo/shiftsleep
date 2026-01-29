@@ -68,6 +68,16 @@ class MainActivity : ComponentActivity() {
                                 SettingsScreen(
                                     onNavigateBack = {
                                         navController.popBackStack()
+                                    },
+                                    onNavigateToBatteryGuide = {
+                                        navController.navigate("battery_guide")
+                                    }
+                                )
+                            }
+                            composable("battery_guide") {
+                                com.japygo.shiftsleep.ui.feature.settings.BatteryGuideScreen(
+                                    onNavigateBack = {
+                                        navController.popBackStack()
                                     }
                                 )
                             }
