@@ -18,5 +18,6 @@ data class UserPreferences(
     val smartAlarmWindow: Int = 30, // 15, 30, 45
     val isAlarmSoundEnabled: Boolean = true,
     val isAlarmVibrationEnabled: Boolean = true,
-    val isBedtimeNotificationEnabled: Boolean = true
+    val isBedtimeNotificationEnabled: Boolean = true,
+    val isAutoStartEnabled: Boolean = false
 )

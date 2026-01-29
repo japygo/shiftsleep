@@ -12,7 +12,8 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 
 class SleepTargetCalculator @Inject constructor(
-    private val userPreferencesRepository: UserPreferencesRepository
+    private val userPreferencesRepository: UserPreferencesRepository,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context
 ) {
 
     fun categorizeShift(startTime: LocalTime): ShiftCategory {
@@ -34,17 +35,16 @@ class SleepTargetCalculator @Inject constructor(
         previousWorkType: WorkTypeEntity? = null,
         nextWorkType: WorkTypeEntity? = null
     ): ClosedRange<LocalDateTime> {
-        // Return the MAIN sleep block from the plan
         val plan = calculateOptimalSleep(workDate, previousWorkType, workType, nextWorkType)
         
-        // Find the most relevant sleep block (longest duration or primary)
-        // For simplicity, take the first one that is "Major" sleep (not Nap)
+        // Pick the first block that starts AFTER now? 
+        // No, this calculates "Target" for a specific date.
+        // We pick the longest duration block as the "Primary" sleep.
         val mainSleep = plan.maxByOrNull { java.time.Duration.between(it.startDateTime, it.endDateTime).toMinutes() }
         
         return if (mainSleep != null) {
             mainSleep.startDateTime..mainSleep.endDateTime
         } else {
-            // Fallback default
             val defaultStart = LocalDateTime.of(workDate, LocalTime.of(23, 0))
             defaultStart..defaultStart.plusHours(8)
         }
@@ -61,82 +61,71 @@ class SleepTargetCalculator @Inject constructor(
         val commuteMinutes = preferences.commuteTimeMinutes.toLong()
         val windDownMinutes = preferences.windDownMinutes.toLong()
 
-        // 1. Off Day Logic (Context Aware)
-        if (currentWork == null) {
+        // 1. Off Day Logic
+        if (currentWork == null || categorizeShift(currentWork.startTime) == ShiftCategory.OFF) {
             return calculateOffDaySleep(date, previousWork, nextWork, targetSleepHours)
         }
 
         val currentShift = categorizeShift(currentWork.startTime)
         
-        // 2. Transition Logic (e.g. Day -> Night)
-        if (nextWork != null) {
-            val nextShift = categorizeShift(nextWork.startTime)
+        // 2. Transition Logic: Day -> Night (On the day of Night Shift?)
+        // If Today is Night Shift. Check if Previous was Day (or Yesterday was Off after Day).
+        // Actually PRD 1.2 "Day -> Night" handles the transition Day (which is usually Off).
+        // If Today is NIGHT shift, we might need a Nap BEFORE work.
+        if (currentShift == ShiftCategory.NIGHT) {
+            // Check if we need Prophylactic Nap (PRD 3.1 & 1.1)
+            // If we are working Night, we ideally sleep AFTER.
+            // But if it's the First Night Shift (Prev was Off or Day), we need Nap BEFORE.
+            val prevShift = previousWork?.let { categorizeShift(it.startTime) }
+            val schedules = mutableListOf<SleepSchedule>()
             
-            // Day -> Night Transition
-            if (currentShift == ShiftCategory.DAY && nextShift == ShiftCategory.NIGHT) {
-                 // Implement Transition Plan
-                 // Rule: Day shift finishes ~18:00. Next day Night starts ~22:00.
-                 // This is usually handled on the interaction between Day Shift end and Night shift start.
-                 // The "Sleep" for the `date` (Day Shift day) is the night sleep.
-                 
-                 // Strategy: Normal sleep + Prophylactic nap next day
-                 val workStartDateTime = LocalDateTime.of(date, currentWork.startTime)
-                 val workEndDateTime = calculateEndTime(date, currentWork)
-                 
-                 // Standard Night Sleep
-                 val bedTime = LocalDateTime.of(date, LocalTime.of(23, 0))
-                 val wakeTime = bedTime.plusHours(targetSleepHours) // e.g. 07:00
-                 
-                 return listOf(
-                     SleepSchedule(
-                         startDateTime = bedTime,
-                         endDateTime = wakeTime,
-                         type = SleepType.NORMAL,
-                         note = "주간 근무 후 정상 수면 (Normal Sleep after Day Shift)"
+            val workStartDateTime = LocalDateTime.of(date, currentWork.startTime)
+            var workEndDateTime = calculateEndTime(date, currentWork)
+            
+            // Post-work Sleep (Main)
+            val bedTime = workEndDateTime.plusMinutes(commuteMinutes + windDownMinutes)
+            val wakeTime = bedTime.plusHours(targetSleepHours)
+            schedules.add(SleepSchedule(bedTime, wakeTime, SleepType.NORMAL))
+            
+            // Prophylactic Nap (Pre-work)
+            // PRD 3.1 suggests Nap if Next is Night (which is Today).
+            // PRD 1.2 suggests Nap logic.
+            // Nap usually 14:00 - 21:00 (Anchor) or shorter.
+            if (prevShift != ShiftCategory.NIGHT) {
+                 // First Night Shift: Suggest Anchor Sleep / Nap
+                 val napStart = LocalDateTime.of(date, LocalTime.of(14, 0))
+                 val napEnd = workStartDateTime.minusHours(1)
+                 if (napEnd.isAfter(napStart)) {
+                     schedules.add(
+                        SleepSchedule(
+                            napStart, napEnd, SleepType.PROPHYLACTIC,
+                             note = context.getString(com.japygo.shiftsleep.R.string.rationale_off_to_night)
+                        )
                      )
-                 )
+                 }
             }
+            return schedules
         }
         
-        // 3. Standard Work Logic
+        // 3. Standard Work Logic (Day/Evening)
         val workStartDateTime = LocalDateTime.of(date, currentWork.startTime)
         var workEndDateTime = calculateEndTime(date, currentWork)
 
         return when (currentShift) {
             ShiftCategory.DAY -> {
-                // Wake up before work
-                val preparationMinutes = 60L
-                val wakeTime = workStartDateTime.minusMinutes(commuteMinutes + preparationMinutes)
-                val bedTime = wakeTime.minusHours(targetSleepHours)
-                
-                // If calculated bedtime is previous day, that's fine.
-                // But if we are asking for "Sleep for today's work", it technically happened last night.
-                // However, usually users look at "Today's Schedule".
-                // If today is Monday Day Shift, the sleep *for* it was Sunday night.
-                // But maybe the user wants to know when to sleep *tonight*?
-                // If Tonight is Monday Night, and Tuesday is Day Shift, then sleep tonight is for Tues.
-                
-                // Standard: Return the sleep associated with the *end* of the day or prep for *next* day?
-                // Usually "Target Schedule" means when to sleep *after* work or *for* work.
-                // The existing logic returned BedTime..WakeTime.
-                // For Day shift, it returned BedTime (Prev Day) .. WakeTime (Today).
-                // If we execute this for "Today", it returns a past interval?
-                // Yes, logic implies "Sleep needed to perform THIS shift".
-                
-                // However, checking HomeViewModel: `findUpcomingSleep` checks if `targetWindow.endInclusive.isAfter(now)`.
-                // So if it's Monday 10 AM, and Day shift started at 9 AM, the sleep (ended 7 AM) is passed.
-                // It will try `findUpcomingSleep(today.plusDays(1))` -> Tuesday.
-                // If Tuesday is Day Shift, it returns Mon Night -> Tues Morning sleep. Perfect.
-                
-                listOf(SleepSchedule(bedTime, wakeTime, SleepType.NORMAL))
+                // Sleep BEFORE work (Previous Night)
+                 val preparationMinutes = 60L
+                 val wakeTime = workStartDateTime.minusMinutes(commuteMinutes + preparationMinutes)
+                 val bedTime = wakeTime.minusHours(targetSleepHours)
+                 listOf(SleepSchedule(bedTime, wakeTime, SleepType.NORMAL))
             }
-            ShiftCategory.EVENING, ShiftCategory.NIGHT -> {
-                // Sleep AFTER work
-                val bedTime = workEndDateTime.plusMinutes(commuteMinutes + windDownMinutes)
-                val wakeTime = bedTime.plusHours(targetSleepHours)
-                listOf(SleepSchedule(bedTime, wakeTime, SleepType.NORMAL))
+            ShiftCategory.EVENING -> {
+                 // Sleep AFTER work
+                 val bedTime = workEndDateTime.plusMinutes(commuteMinutes + windDownMinutes)
+                 val wakeTime = bedTime.plusHours(targetSleepHours)
+                 listOf(SleepSchedule(bedTime, wakeTime, SleepType.NORMAL))
             }
-            ShiftCategory.OFF -> emptyList() // Should be handled by top check
+            else -> emptyList()
         }
     }
 
@@ -149,58 +138,62 @@ class SleepTargetCalculator @Inject constructor(
         val prevShift = previousWork?.let { categorizeShift(it.startTime) }
         val nextShift = nextWork?.let { categorizeShift(it.startTime) }
 
-        // Case 1: Night -> Off (Recovery)
-        if (prevShift == ShiftCategory.NIGHT) {
-             // Previous work ended this morning (e.g. 07:00).
-             // Recovery sleep starts ~09:00.
-             // We need previous work's end time.
-             // Assuming previous work was yesterday's schedule entry.
-             // End Time = Yesterday Work End. 
-             // If Prev is Night (22-07), started yesterday, ends today 07:00.
+        // Case 1: Night -> Off -> Day (Transition)
+        if (prevShift == ShiftCategory.NIGHT && nextShift == ShiftCategory.DAY) {
+             // Handle Night to Day Transition
+             // Night shift ended this morning. Next Day shift starts tomorrow morning.
+             // PRD: Recovery (08:30-15:00) + Transition (21:00-07:30)
              
-             // Estimation: 09:00 Bedtime
-             val bedTime = LocalDateTime.of(date, LocalTime.of(9, 0))
-             val wakeTime = bedTime.plusHours(9) // Recovery 9h
+             // Recovery (Morning)
+             val recoveryStart = LocalDateTime.of(date, LocalTime.of(8, 30))
+             val recoveryEnd = recoveryStart.plusHours(6).plusMinutes(30)
+             
+             // Transition (Night)
+             val transitionStart = LocalDateTime.of(date, LocalTime.of(21, 0))
+             val transitionEnd = LocalDateTime.of(date.plusDays(1), LocalTime.of(7, 30))
              
              return listOf(
                  SleepSchedule(
-                     bedTime, 
-                     wakeTime, 
-                     SleepType.RECOVERY, 
-                     note = "야간 근무 후 회복 수면 (Recovery Sleep after Night Shift)"
+                     recoveryStart, recoveryEnd, SleepType.RECOVERY,
+                     note = context.getString(com.japygo.shiftsleep.R.string.rationale_night_to_off)
+                 ),
+                 SleepSchedule(
+                     transitionStart, transitionEnd, SleepType.NORMAL,
+                     note = context.getString(com.japygo.shiftsleep.R.string.rationale_night_to_day_1)
+                 )
+             )
+        }
+        
+        // Case 2: Night -> Off (Just Recovery)
+        if (prevShift == ShiftCategory.NIGHT) {
+             val bedTime = LocalDateTime.of(date, LocalTime.of(9, 0))
+             val wakeTime = bedTime.plusHours(9) // 9h Recovery
+             return listOf(
+                 SleepSchedule(
+                     bedTime, wakeTime, SleepType.RECOVERY, 
+                     note = context.getString(com.japygo.shiftsleep.R.string.rationale_night_to_off)
                  )
              )
         }
 
-        // Case 2: Off -> Night (Prophylactic)
+        // Case 3: Off -> Night (Preparation) - Day before Night Shift
         if (nextShift == ShiftCategory.NIGHT) {
-            // "Next Shift" is usually Tomorrow's shift.
-            // If Tomorrow is Night (Start 22:00), we act on Today.
-            // Today is Off.
+            // Today is Off. Tomorrow is Night.
+            // PRD 1.2 "Day -> Night": 
+            // Step 1: Normal Sleep (23:00 - 07:00) [This is effective sleep for Today]
+            // Step 2: Nap (Next Day). Handled in calculateOptimalSleep(Night).
             
-            // Logic: Nap in afternoon before Night shift starts tomorrow?
-            // Wait, if Next Shift starts *Tomorrow* 22:00.
-            // Then Today (Off) we sleep normal night sleep?
-            // Then Tomorrow (Day of Night Shift) we nap?
-            
-            // Only if Next Shift starts *Tonight* (which means it's not the next day's shift, it's today's shift).
-            // But here `date` is OFF. So no shift starts today.
-            // So Next Shift is Tomorrow.
-            // If Tomorrow is Night (22:00), we sleep normally tonight (23:00 - 08:00).
-            // Then Tomorrow afternoon we nap.
-            
-            // So for Today (Off), just normal sleep.
+            // So for Today, return Normal Sleep.
              val bedTime = LocalDateTime.of(date, LocalTime.of(23, 0))
              val wakeTime = bedTime.plusHours(targetSleepHours)
              return listOf(SleepSchedule(bedTime, wakeTime, SleepType.NORMAL))
         }
 
-        // Case 3: Normal Off
-        // e.g. Day -> Off -> Day
+        // Case 4: Normal Off
         val bedTime = LocalDateTime.of(date, LocalTime.of(23, 0))
-        val wakeTime = bedTime.plusHours(targetSleepHours + 1) // Off day 1h extra? PRD says 9h.
+        val wakeTime = bedTime.plusHours(targetSleepHours + 1) 
         return listOf(
-            SleepSchedule(bedTime, wakeTime, SleepType.NORMAL, note = "휴무일 회복 수면 (Recovery Sleep on Off Day)")
+            SleepSchedule(bedTime, wakeTime, SleepType.NORMAL)
         )
     }
 

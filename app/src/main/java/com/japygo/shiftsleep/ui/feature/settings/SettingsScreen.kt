@@ -112,6 +112,22 @@ fun SettingsScreen(
             )
 
             Divider(modifier = Modifier.padding(vertical = 8.dp))
+            
+            // Measurement Section
+            Text(
+                text = stringResource(R.string.settings_section_measurement),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold
+            )
+            
+            SettingsSwitchItem(
+                label = stringResource(R.string.settings_auto_start),
+                checked = preferences.isAutoStartEnabled,
+                onCheckedChange = { viewModel.toggleAutoStart(it) }
+            )
+
+            Divider(modifier = Modifier.padding(vertical = 8.dp))
 
             // 2. Schedule Section
             Text(

@@ -35,4 +35,5 @@ interface UserPreferencesRepository {
     suspend fun setAlarmSoundEnabled(enabled: Boolean)
     suspend fun setAlarmVibrationEnabled(enabled: Boolean)
     suspend fun setBedtimeNotificationEnabled(enabled: Boolean)
+    suspend fun setAutoStartEnabled(enabled: Boolean)
 }

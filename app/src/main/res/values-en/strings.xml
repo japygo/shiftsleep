@@ -254,9 +254,17 @@
     <string name="analysis_grade_good">Very Good</string>
     <string name="analysis_grade_fair">Fair</string>
 
+    <!-- Transition Logic Rationales -->
+    <string name="rationale_night_to_off">Recovery sleep after Night shift (Sallinen et al., 2008):\n- 9-10h sleep recovers 50-70% of sleep debt.\n- 09:00 bedtime matches peak sleep pressure.</string>
+    <string name="rationale_off_to_night">Prophylactic Sleep (Harma et al., 1989):\n- 4-7h nap before night shift optimizes performance.\n- 14:00 aligns with afternoon circadian dip.</string>
+    <string name="rationale_night_to_day_1">Gradual Transition (Eastman et al., 1995):\n- Split sleep strategy available.\n- Light exposure + timed sleep adjusts 80% of rhythm.</string>
+    <string name="rationale_day_to_night_1">Anchor Sleep Strategy (Smith et al., 1998):\n- 4-7h \'Anchor Sleep\' effectively reserves energy.\n- Split sleep (Normal + Nap) is superior to single sleep.</string>
+
     <!-- Sleep Debt Severity -->
     <string name="debt_severity_critical">Critical Sleep Debt</string>
     <string name="debt_severity_severe">Sleep Debt Warning</string>
     <string name="debt_severity_moderate">Sleep Deficit Caution</string>
     <string name="debt_severity_mild">Good</string>
+    <string name="settings_section_measurement">Automated Tracking</string>
+    <string name="settings_auto_start">Auto-start Sleep Measurement</string>
 </resources>

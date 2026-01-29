@@ -10,6 +10,8 @@ import com.japygo.shiftsleep.domain.usecase.schedule.GetWorkTypesUseCase
 import com.japygo.shiftsleep.domain.usecase.schedule.InitializeDefaultWorkTypesUseCase
 import com.japygo.shiftsleep.domain.usecase.schedule.SaveScheduleUseCase
 import com.japygo.shiftsleep.domain.usecase.schedule.UpdateScheduleTimesUseCase
+import com.japygo.shiftsleep.domain.usecase.schedule.ReplaceWorkTypeUseCase
+import com.japygo.shiftsleep.domain.usecase.schedule.DeleteResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -31,7 +33,8 @@ class ScheduleViewModel @Inject constructor(
     private val initializeDefaultWorkTypesUseCase: InitializeDefaultWorkTypesUseCase,
     private val addWorkTypeUseCase: com.japygo.shiftsleep.domain.usecase.schedule.AddWorkTypeUseCase,
     private val deleteWorkTypeUseCase: com.japygo.shiftsleep.domain.usecase.schedule.DeleteWorkTypeUseCase,
-    @param:dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context
+    private val replaceWorkTypeUseCase: ReplaceWorkTypeUseCase,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context
 ) : ViewModel() {
 
     private val _selectedDate = MutableStateFlow(LocalDate.now())
@@ -40,7 +43,12 @@ class ScheduleViewModel @Inject constructor(
     private val _error = MutableStateFlow<String?>(null)
     val error = _error.asStateFlow()
     
+    // Deletion State
+    private val _deleteResult = MutableStateFlow<DeleteResult?>(null)
+    val deleteResult = _deleteResult.asStateFlow()
+    
     fun clearError() { _error.value = null }
+    fun dismissDeleteDialog() { _deleteResult.value = null }
 
     // Load work types
     val workTypes: StateFlow<List<WorkTypeEntity>> = getWorkTypesUseCase()
@@ -116,9 +124,38 @@ class ScheduleViewModel @Inject constructor(
     fun deleteWorkType(workType: WorkTypeEntity) {
         viewModelScope.launch {
             try {
-                deleteWorkTypeUseCase(workType)
+                val result = deleteWorkTypeUseCase(workType)
+                if (result is DeleteResult.Success) {
+                    // Deleted successfully
+                } else {
+                    // Show dialog
+                    _deleteResult.value = result
+                }
             } catch (e: Exception) {
                 _error.value = e.message ?: context.getString(R.string.error_failed_delete_work_type)
+            }
+        }
+    }
+
+    fun confirmDelete(workType: WorkTypeEntity) {
+        viewModelScope.launch {
+            try {
+                deleteWorkTypeUseCase(workType, forceDelete = true)
+                _deleteResult.value = null
+            } catch (e: Exception) {
+                _error.value = e.message
+            }
+        }
+    }
+
+    fun replaceAndDelete(oldWorkType: WorkTypeEntity, newWorkType: WorkTypeEntity) {
+        viewModelScope.launch {
+            try {
+                replaceWorkTypeUseCase(oldWorkType.id, newWorkType)
+                deleteWorkTypeUseCase(oldWorkType, forceDelete = true)
+                _deleteResult.value = null
+            } catch (e: Exception) {
+                _error.value = e.message
             }
         }
     }

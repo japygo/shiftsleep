@@ -23,4 +23,16 @@ interface ScheduleDao {
 
     @Query("UPDATE schedules SET targetBedtime = :bedtime, targetWaketime = :waketime WHERE date = :date")
     suspend fun updateTargetTimes(date: String, bedtime: java.time.LocalDateTime?, waketime: java.time.LocalDateTime?)
+
+    @Query("SELECT COUNT(*) FROM schedules WHERE workTypeId = :workTypeId AND date >= :currentDate")
+    suspend fun countFutureUsage(workTypeId: Long, currentDate: String): Int
+
+    @Query("SELECT COUNT(*) FROM schedules WHERE workTypeId = :workTypeId AND date < :currentDate")
+    suspend fun countPastUsage(workTypeId: Long, currentDate: String): Int
+
+    @Query("SELECT * FROM schedules WHERE workTypeId = :workTypeId AND date >= :currentDate")
+    suspend fun getFutureSchedules(workTypeId: Long, currentDate: String): List<ScheduleEntity>
+
+    @Query("UPDATE schedules SET workTypeId = :newWorkTypeId, workTypeName = :newName, workTypeColor = :newColor WHERE workTypeId = :oldWorkTypeId AND date >= :currentDate")
+    suspend fun replaceFutureSchedules(oldWorkTypeId: Long, newWorkTypeId: Long, newName: String, newColor: Int, currentDate: String)
 }

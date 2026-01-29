@@ -23,6 +23,7 @@ class AlarmReceiver : BroadcastReceiver() {
         const val ACTION_CAFFEINE_REMINDER = "com.japygo.shiftsleep.action.CAFFEINE_REMINDER"
         const val ACTION_NAP_ALARM = "com.japygo.shiftsleep.action.NAP_ALARM"
         const val ACTION_LIGHT_THERAPY = "com.japygo.shiftsleep.action.LIGHT_THERAPY"
+        const val ACTION_AUTO_START_TRIGGER = "com.japygo.shiftsleep.action.AUTO_START_TRIGGER"
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -64,6 +65,16 @@ class AlarmReceiver : BroadcastReceiver() {
                         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                         val notification = NotificationHelper.buildLightTherapyNotification(context)
                         notificationManager.notify(2004, notification)
+                    }
+                    ACTION_AUTO_START_TRIGGER -> {
+                        val serviceIntent = Intent(context, com.japygo.shiftsleep.service.SleepTrackingService::class.java).apply {
+                            action = com.japygo.shiftsleep.service.SleepTrackingService.ACTION_PREPARE_AUTO_START
+                        }
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                            context.startForegroundService(serviceIntent)
+                        } else {
+                            context.startService(serviceIntent)
+                        }
                     }
                 }
             } catch (e: Exception) {

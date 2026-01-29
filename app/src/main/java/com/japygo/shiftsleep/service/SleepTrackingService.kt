@@ -81,6 +81,8 @@ class SleepTrackingService : Service() {
         const val NOTIFICATION_ID = 1001
         const val ACTION_START = "ACTION_START"
         const val ACTION_STOP = "ACTION_STOP"
+        const val ACTION_PREPARE_AUTO_START = "ACTION_PREPARE_AUTO_START"
+        const val ACTION_CANCEL_AUTO_START = "ACTION_CANCEL_AUTO_START"
         
         const val EXTRA_TARGET_TIME = "EXTRA_TARGET_TIME" // ISO String
         const val EXTRA_SMART_WINDOW = "EXTRA_SMART_WINDOW" // Int
@@ -93,6 +95,8 @@ class SleepTrackingService : Service() {
         private val _currentDecibel = MutableStateFlow(0f)
         val currentDecibel = _currentDecibel.asStateFlow()
     }
+    
+    private var autoStartJob: kotlinx.coroutines.Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -103,23 +107,48 @@ class SleepTrackingService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
+            ACTION_PREPARE_AUTO_START -> {
+                prepareAutoStart(intent)
+            }
+            ACTION_CANCEL_AUTO_START -> {
+                autoStartJob?.cancel()
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+            }
             ACTION_START -> {
-                val targetStr = intent.getStringExtra(EXTRA_TARGET_TIME)
-                if (targetStr != null) {
-                    targetWakeUpTime = LocalDateTime.parse(targetStr)
-                    isSmartAlarmEnabled = true
-                }
-                smartAlarmWindowMinutes = intent.getIntExtra(EXTRA_SMART_WINDOW, 30).toLong()
-                
-                // Alarm Settings
-                isAlarmSoundEnabled = intent.getBooleanExtra(EXTRA_ALARM_SOUND, true)
-                isAlarmVibrationEnabled = intent.getBooleanExtra(EXTRA_ALARM_VIBRATION, true)
-                
-                startTracking()
+                startTracking(intent)
             }
             ACTION_STOP -> stopTracking()
         }
         return START_STICKY
+    }
+    
+    private fun prepareAutoStart(intent: Intent) {
+        // Show "Starting soon" notification
+        startForegroundService(isPreStart = true)
+        
+        autoStartJob = serviceScope.launch {
+            kotlinx.coroutines.delay(10000) // 10 seconds countdown
+            // Transition to start
+             startTracking(intent) // Pass original extras if any
+             // Update notification handled inside startTracking calls startForegroundService(false)
+        }
+    }
+    
+    // Extracted logic from ACTION_START handling to method
+    private fun startTracking(intent: Intent?) {
+        val targetStr = intent?.getStringExtra(EXTRA_TARGET_TIME)
+        if (targetStr != null) {
+            targetWakeUpTime = LocalDateTime.parse(targetStr)
+            isSmartAlarmEnabled = true
+        }
+        smartAlarmWindowMinutes = intent?.getIntExtra(EXTRA_SMART_WINDOW, 30)?.toLong() ?: 30L
+        
+        // Alarm Settings
+        isAlarmSoundEnabled = intent?.getBooleanExtra(EXTRA_ALARM_SOUND, true) ?: true
+        isAlarmVibrationEnabled = intent?.getBooleanExtra(EXTRA_ALARM_VIBRATION, true) ?: true
+        
+        startTracking()
     }
 
     // AI Metrics
@@ -321,7 +350,7 @@ class SleepTrackingService : Service() {
         manager.notify(1003, notification)
     }
 
-    private fun startForegroundService() {
+    private fun startForegroundService(isPreStart: Boolean = false) {
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }
@@ -329,14 +358,33 @@ class SleepTrackingService : Service() {
             this, 0, intent, PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle(getString(R.string.app_name))
-            .setContentText(getString(R.string.notification_content_text))
+        val notificationBuilder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentIntent(pendingIntent)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
-            .build()
+
+        if (isPreStart) {
+             notificationBuilder
+                 .setContentTitle("Auto Start Initiated") // TODO: String resource
+                 .setContentText("Starting sleep tracking in 10s...")
+                 .setPriority(NotificationCompat.PRIORITY_HIGH) // Heads-up
+                 
+             // Add Cancel Action
+             val cancelIntent = Intent(this, SleepTrackingService::class.java).apply {
+                 action = ACTION_CANCEL_AUTO_START
+             }
+             val cancelPendingIntent = PendingIntent.getService(
+                 this, 0, cancelIntent, PendingIntent.FLAG_IMMUTABLE
+             )
+             notificationBuilder.addAction(android.R.drawable.ic_menu_close_clear_cancel, "Cancel", cancelPendingIntent)
+        } else {
+             notificationBuilder
+                 .setContentTitle(getString(R.string.app_name))
+                 .setContentText(getString(R.string.notification_content_text))
+        }
+            
+        val notification = notificationBuilder.build()
             
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ServiceCompat.startForeground(

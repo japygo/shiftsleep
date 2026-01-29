@@ -249,9 +249,18 @@
     <string name="notification_light_title">광노출 가이드</string>
     <string name="notification_light_msg">지금은 빛을 쬐거나 차단해야 하는 시간입니다. 앱에서 상세 가이드를 확인하세요.</string>
     <string name="battery_optimize_dontkillmyapp">제조사별 설정 가이드 (DontKillMyApp)</string>
+
+    <!-- Transition Logic Rationales -->
+    <string name="rationale_night_to_off">야간 근무 후 회복 수면 (Sallinen et al., 2008):\n- 9-10시간 수면으로 수면 부채 50-70% 회복\n- 취침 시간(09:00)은 수면 압력 극대화 시점</string>
+    <string name="rationale_off_to_night">예방적 수면 (Prophylactic Sleep Strategy):\n- 야간 근무 전 낮잠으로 각성도 유지\n- 4-7시간 낮잠이 야간 성능 최적화</string>
+    <string name="rationale_night_to_day_1">점진적 전환 (Eastman et al., 1995):\n- 1일 전환 시 수면 분할 전략 효과적\n- 광 노출 + 수면 타이밍으로 80% 적응 가능</string>
+    <string name="rationale_day_to_night_1">앵커 수면 전략 (Smith et al., 1998):\n- 야간 근무 전 4-7시간 "앵커 수면" 효과적\n- 수면 분할(정상 수면 + 준비 낮잠)이 단일 수면보다 우수</string>
+
     <!-- Sleep Debt Severity -->
     <string name="debt_severity_critical">심각한 수면 부채 (Critical Sleep Debt)</string>
     <string name="debt_severity_severe">수면 부채 경고 (Sleep Debt Warning)</string>
     <string name="debt_severity_moderate">수면 부족 주의 (Sleep Deficit)</string>
     <string name="debt_severity_mild">양호 (Good)</string>
+    <string name="settings_section_measurement">수면 측정 자동화</string>
+    <string name="settings_auto_start">수면 자동 측정 시작</string>
 </resources>

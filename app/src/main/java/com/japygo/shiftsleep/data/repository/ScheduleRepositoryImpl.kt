@@ -62,4 +62,26 @@ class ScheduleRepositoryImpl @Inject constructor(
     ) {
         scheduleDao.updateTargetTimes(date.format(dateFormatter), targetBedtime, targetWaketime)
     }
+
+    override suspend fun countFutureUsage(workTypeId: Long, currentDate: LocalDate): Int {
+        return scheduleDao.countFutureUsage(workTypeId, currentDate.format(dateFormatter))
+    }
+
+    override suspend fun countPastUsage(workTypeId: Long, currentDate: LocalDate): Int {
+        return scheduleDao.countPastUsage(workTypeId, currentDate.format(dateFormatter))
+    }
+
+    override suspend fun getFutureSchedules(workTypeId: Long, currentDate: LocalDate): List<ScheduleEntity> {
+        return scheduleDao.getFutureSchedules(workTypeId, currentDate.format(dateFormatter))
+    }
+
+    override suspend fun replaceFutureSchedules(oldWorkTypeId: Long, newWorkType: WorkTypeEntity, currentDate: LocalDate) {
+        scheduleDao.replaceFutureSchedules(
+            oldWorkTypeId,
+            newWorkType.id,
+            newWorkType.name,
+            newWorkType.color,
+            currentDate.format(dateFormatter)
+        )
+    }
 }

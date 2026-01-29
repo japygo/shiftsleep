@@ -40,7 +40,8 @@ class HomeViewModel @Inject constructor(
     private val userPreferencesRepository: com.japygo.shiftsleep.domain.repository.UserPreferencesRepository,
     private val checkSWSDUseCase: CheckSWSDUseCase,
     private val sleepTargetCalculator: SleepTargetCalculator,
-    private val sleepDebtCalculator: com.japygo.shiftsleep.domain.util.SleepDebtCalculator
+    private val sleepDebtCalculator: com.japygo.shiftsleep.domain.util.SleepDebtCalculator,
+    private val autoTrackingManager: com.japygo.shiftsleep.domain.util.AutoTrackingManager
 ) : ViewModel() {
 
     val trackingFailureOccurred = userPreferencesRepository.trackingFailureOccurred
@@ -70,6 +71,14 @@ class HomeViewModel @Inject constructor(
                 upcomingSleep?.let {
                     alarmScheduler.scheduleCaffeineReminder(it.start)
                     alarmScheduler.scheduleSleepReminder(it.start)
+                    
+                    // Schedule Auto Start
+                    val prefs = userPreferencesRepository.getUserPreferences().firstOrNull()
+                    if (prefs?.isAutoStartEnabled == true) {
+                        autoTrackingManager.scheduleAutoStart(it.start)
+                    } else {
+                        autoTrackingManager.cancelAutoStart()
+                    }
                 }
 
                 // SWSD Logic: Fetch last 7 sessions
