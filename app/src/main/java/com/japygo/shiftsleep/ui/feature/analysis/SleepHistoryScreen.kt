@@ -19,6 +19,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.japygo.shiftsleep.R
 import com.japygo.shiftsleep.data.local.entity.SleepSessionEntity
 import java.time.format.DateTimeFormatter
+import com.japygo.shiftsleep.ui.feature.analysis.components.WeekStatsChart
+import com.japygo.shiftsleep.ui.feature.analysis.components.MonthStatsChart
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -28,6 +30,9 @@ fun SleepHistoryScreen(
     viewModel: SleepHistoryViewModel = hiltViewModel()
 ) {
     val history by viewModel.history.collectAsState()
+    val weeklyStats by viewModel.weeklyStats.collectAsState()
+    val monthlyStats by viewModel.monthlyStats.collectAsState()
+
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf(
         stringResource(R.string.history_tab_list), 
@@ -60,8 +65,30 @@ fun SleepHistoryScreen(
             
             when (selectedTab) {
                 0 -> HistoryListTab(history, onNavigateToDetail)
-                1 -> PlaceholderTab(stringResource(R.string.history_placeholder_weekly))
-                2 -> PlaceholderTab(stringResource(R.string.history_placeholder_monthly))
+                1 -> Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+                    Text(
+                        stringResource(R.string.history_tab_weekly),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(bottom = 16.dp)
+                    )
+                    WeekStatsChart(data = weeklyStats)
+                    if (weeklyStats.isEmpty()) {
+                        Text(stringResource(R.string.history_empty_list), color = Color.Gray, modifier = Modifier.padding(top = 16.dp))
+                    }
+                }
+                2 -> Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+                     Text(
+                        stringResource(R.string.history_tab_monthly),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(bottom = 16.dp)
+                    )
+                    MonthStatsChart(data = monthlyStats)
+                    if (monthlyStats.isEmpty()) {
+                         Text(stringResource(R.string.history_empty_list), color = Color.Gray, modifier = Modifier.padding(top = 16.dp))
+                    }
+                }
             }
         }
     }

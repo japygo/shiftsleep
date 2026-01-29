@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
@@ -18,6 +19,51 @@ class SleepHistoryViewModel @Inject constructor(
 ) : ViewModel() {
 
     val history: StateFlow<List<SleepSessionEntity>> = sleepRepository.getAllSessions()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    val weeklyStats: StateFlow<List<com.japygo.shiftsleep.ui.feature.analysis.components.DailySleepData>> = history
+        .map { sessions ->
+            val oneWeekAgo = java.time.LocalDateTime.now().minusDays(7)
+            sessions.filter { it.startTime.isAfter(oneWeekAgo) }
+                .groupBy { it.startTime.dayOfWeek }
+                .map { (day, sessions) ->
+                    val totalDuration = sessions.sumOf {
+                        java.time.temporal.ChronoUnit.MINUTES.between(it.startTime, it.endTime)
+                    }.toInt()
+                    // Average target of the day's sessions, or just use the first session's target
+                    val avgTarget = sessions.map { it.targetSleepMinutes }.average().toInt()
+                    val avgScore = sessions.map { it.sleepScore }.average().toInt()
+
+                    com.japygo.shiftsleep.ui.feature.analysis.components.DailySleepData(
+                        dayOfWeek = day,
+                        durationMinutes = totalDuration,
+                        targetMinutes = avgTarget,
+                        score = avgScore
+                    )
+                }.sortedBy { it.dayOfWeek } // Needs smarter sorting for "Last 7 days" rotation
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    val monthlyStats: StateFlow<List<com.japygo.shiftsleep.ui.feature.analysis.components.DailyScoreData>> = history
+        .map { sessions ->
+            val oneMonthAgo = java.time.LocalDateTime.now().minusMonths(1)
+            sessions.filter { it.startTime.isAfter(oneMonthAgo) }
+                .sortedBy { it.startTime }
+                .map { session ->
+                    com.japygo.shiftsleep.ui.feature.analysis.components.DailyScoreData(
+                        date = session.startTime.toLocalDate(),
+                        score = session.sleepScore
+                    )
+                }
+        }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
