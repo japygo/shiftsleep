@@ -335,4 +335,7 @@
     <string name="advice_light_exposure_immediate">기상 직후 즉시 밝은 빛을 쬐어 각성도를 높이세요.</string>
     <string name="advice_light_exposure_avoid">취침 2시간 전부터는 강한 빛 노출을 피하고 조명을 낮추세요.</string>
     <string name="advice_caffeine_cutoff_detail">취침 6시간 전부터는 카페인 섭취를 엄격히 제한하세요.</string>
+    <string name="notification_auto_start_title">수면 측정 자동 시작</string>
+    <string name="notification_auto_start_msg">%d초 후 측정이 시작됩니다...</string>
+    <string name="notification_auto_start_cancel">취소</string>
 </resources>

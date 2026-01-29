@@ -76,6 +76,13 @@ class SleepTrackingService : Service() {
     private var isAlarmTriggered: Boolean = false
     private var isAlarmSoundEnabled: Boolean = true
     private var isAlarmVibrationEnabled: Boolean = true
+    
+    // Smart Alarm Movement Queue (stores max movement per minute for last 30 mins)
+    private val movementQueue = java.util.ArrayDeque<Float>(30)
+    private var adaptiveThreshold: Float = com.japygo.shiftsleep.domain.model.SmartAlarmThresholds.MOVEMENT_THRESHOLD
+    
+    // Auto Start
+    private var autoStartDelaySeconds: Int = 10
 
     companion object {
         const val CHANNEL_ID = "sleep_tracking_channel"
@@ -140,7 +147,11 @@ class SleepTrackingService : Service() {
     
     private fun prepareAutoStart(intent: Intent) {
         // Show "Starting soon" notification
-        startForegroundService(isPreStart = true)
+        serviceScope.launch {
+            val prefs = userPreferencesRepository.getUserPreferences().firstOrNull()
+            autoStartDelaySeconds = prefs?.autoStartDelaySeconds ?: 10
+            startForegroundService(isPreStart = true)
+        }
         
         autoStartJob = serviceScope.launch {
             val prefs = userPreferencesRepository.getUserPreferences().firstOrNull()
@@ -197,9 +208,36 @@ class SleepTrackingService : Service() {
         
         accelerometerManager.start()
         
+        // Minute Ticker for movement queue and metrics
+        serviceScope.launch {
+            while (_isTracking.value) {
+                kotlinx.coroutines.delay(60_000) // Every minute
+                
+                // Update movement queue (max 30 minutes of data)
+                if (movementQueue.size >= 30) movementQueue.pollFirst()
+                movementQueue.addLast(currentMinuteMaxMovement)
+                
+                // Update adaptive threshold based on recent data (simple average * factor)
+                if (movementQueue.size >= 10) {
+                    val recentAvg = movementQueue.average().toFloat()
+                    // Light sleep threshold: slightly above average movement
+                    adaptiveThreshold = (recentAvg * 1.5f).coerceAtLeast(
+                        com.japygo.shiftsleep.domain.model.SmartAlarmThresholds.MOVEMENT_THRESHOLD * 0.8f
+                    ).coerceAtMost(
+                        com.japygo.shiftsleep.domain.model.SmartAlarmThresholds.MOVEMENT_THRESHOLD * 1.5f
+                    )
+                }
+                
+                // Reset minute metrics
+                if (currentMinuteSnoreDetected) accumulatedSnoringMinutes++
+                currentMinuteSnoreDetected = false
+                currentMinuteMaxMovement = 0f
+            }
+        }
+        
         serviceScope.launch {
             accelerometerManager.movementFlow.collect { magnitude ->
-                // ... (Smart Alarm Logic) ...
+                // Smart Alarm Logic with improved light sleep detection
                 if (isSmartAlarmEnabled && !isAlarmTriggered) {
                      val now = LocalDateTime.now()
                      val target = targetWakeUpTime
@@ -207,19 +245,21 @@ class SleepTrackingService : Service() {
                          val windowStart = target.minusMinutes(smartAlarmWindowMinutes)
                          val inWindow = now.isAfter(windowStart) && now.isBefore(target)
                          val isOverdue = now.isAfter(target)
-                         if ((inWindow && magnitude > com.japygo.shiftsleep.domain.model.SmartAlarmThresholds.MOVEMENT_THRESHOLD) || isOverdue) {
+                         
+                         // Trigger on first light sleep detection in window, or if overdue
+                         val isLightSleep = magnitude > adaptiveThreshold
+                         if ((inWindow && isLightSleep) || isOverdue) {
                              triggerAlarm()
                          }
                          
                          // Auto Stop Logic (PRD 2.1)
-                         // Stop X hours after target wake time
                          if (now.isAfter(target.plusHours(com.japygo.shiftsleep.domain.model.SmartAlarmThresholds.AUTO_STOP_DELAY_HOURS))) {
                              stopTracking(com.japygo.shiftsleep.domain.model.InterruptionReason.ALARM_AUTO_STOP)
                              showNotification(
                                  getString(R.string.notification_auto_stop_title),
                                  getString(R.string.notification_auto_stop_msg)
                              )
-                             return@collect // Stop collecting
+                             return@collect
                          }
                      }
                 }
@@ -429,8 +469,8 @@ class SleepTrackingService : Service() {
 
         if (isPreStart) {
              notificationBuilder
-                 .setContentTitle("Auto Start Initiated") // TODO: String resource
-                 .setContentText("Starting sleep tracking in 10s...")
+                 .setContentTitle(getString(R.string.notification_auto_start_title))
+                 .setContentText(getString(R.string.notification_auto_start_msg, autoStartDelaySeconds))
                  .setPriority(NotificationCompat.PRIORITY_HIGH) // Heads-up
                  
              // Add Cancel Action
@@ -440,7 +480,7 @@ class SleepTrackingService : Service() {
              val cancelPendingIntent = PendingIntent.getService(
                  this, 0, cancelIntent, PendingIntent.FLAG_IMMUTABLE
              )
-             notificationBuilder.addAction(android.R.drawable.ic_menu_close_clear_cancel, "Cancel", cancelPendingIntent)
+             notificationBuilder.addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.notification_auto_start_cancel), cancelPendingIntent)
         } else {
              notificationBuilder
                  .setContentTitle(getString(R.string.app_name))
