@@ -18,7 +18,8 @@ interface SleepRepository {
         snoringMinutes: Int = 0,
         noiseEvents: Int = 0,
         scoreResult: com.japygo.shiftsleep.domain.util.SleepScoreCalculator.ScoreResult,
-        targetSleepMinutes: Int
+        targetSleepMinutes: Int,
+        sleepType: String = "NORMAL"
     ): Long
 
     suspend fun getAverageSleepScore(startTime: LocalDateTime): Double?

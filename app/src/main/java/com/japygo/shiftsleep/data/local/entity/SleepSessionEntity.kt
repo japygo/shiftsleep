@@ -22,5 +22,6 @@ data class SleepSessionEntity(
     @ColumnInfo(name = "score_efficiency") val scoreEfficiency: Int = 0,
     @ColumnInfo(name = "score_deep") val scoreDeep: Int = 0,
     @ColumnInfo(name = "score_continuity") val scoreContinuity: Int = 0,
-    @ColumnInfo(name = "score_penalty") val scorePenalty: Int = 0
+    @ColumnInfo(name = "score_penalty") val scorePenalty: Int = 0,
+    @ColumnInfo(name = "sleep_type") val sleepType: String = "NORMAL" // NORMAL, NAP, INCOMPLETE
 )

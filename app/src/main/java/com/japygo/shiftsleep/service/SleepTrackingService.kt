@@ -258,6 +258,19 @@ class SleepTrackingService : Service() {
         val startTime = sessionStartTime ?: endTime.minusHours(8)
         
         serviceScope.launch {
+            val durationMinutes = java.time.temporal.ChronoUnit.MINUTES.between(startTime, endTime)
+
+            // Case 1: < 60 mins -> Discard
+            if (durationMinutes < 60) {
+                showDiscardNotification()
+                // Do not save
+                return@launch
+            }
+
+            // Case 2: 60-180 mins -> Nap
+            // Case 3: > 180 mins -> Normal
+            val sleepType = if (durationMinutes < 180) "NAP" else "NORMAL"
+
             val logsToSave = sleepLogs.toList()
             
             // Get user target preference for fallback
@@ -272,6 +285,7 @@ class SleepTrackingService : Service() {
             }
 
             // Calculate Score
+            // For NAP, we might want different scoring, but currently reusing calculator.
             val scoreResult = sleepScoreCalculator.calculate(
                 startTime = startTime,
                 endTime = endTime,
@@ -288,9 +302,23 @@ class SleepTrackingService : Service() {
                 snoringMinutes = accumulatedSnoringMinutes, 
                 noiseEvents = accumulatedNoiseEvents,
                 scoreResult = scoreResult,
-                targetSleepMinutes = targetMinutes
+                targetSleepMinutes = targetMinutes,
+                sleepType = sleepType
             )
         }
+    }
+
+    private fun showDiscardNotification() {
+        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle("측정 취소됨 (Measurement Cancelled)")
+            .setContentText("1시간 미만은 저장되지 않습니다 (Not saved < 1h)")
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .build()
+        
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.notify(1003, notification)
     }
 
     private fun startForegroundService() {

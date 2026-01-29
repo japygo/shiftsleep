@@ -58,7 +58,8 @@ class SleepRepositoryImpl @Inject constructor(
         snoringMinutes: Int,
         noiseEvents: Int,
         scoreResult: com.japygo.shiftsleep.domain.util.SleepScoreCalculator.ScoreResult,
-        targetSleepMinutes: Int
+        targetSleepMinutes: Int,
+        sleepType: String
     ): Long {
         val durationMinutes = ChronoUnit.MINUTES.between(startTime, endTime)
         
@@ -74,7 +75,8 @@ class SleepRepositoryImpl @Inject constructor(
             scoreEfficiency = scoreResult.scoreEfficiency,
             scoreDeep = scoreResult.scoreDeep,
             scoreContinuity = scoreResult.scoreContinuity,
-            scorePenalty = scoreResult.scorePenalty
+            scorePenalty = scoreResult.scorePenalty,
+            sleepType = sleepType
         )
         // insertSessionWithLogs handles 'copy(sessionId = ...)' logic inside transaction.
         sleepDao.insertSessionWithLogs(entity, logs)

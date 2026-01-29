@@ -195,7 +195,19 @@ class HomeViewModel @Inject constructor(
         val schedule = scheduleRepository.getScheduleByDate(date)
         val workType = schedule?.let { scheduleRepository.getWorkTypeById(it.workTypeId) }
         
-        val targetWindow = sleepTargetCalculator.calculateTargetSleepWindow(workType, date)
+        // Fetch context
+        val prevSchedule = scheduleRepository.getScheduleByDate(date.minusDays(1))
+        val prevWorkType = prevSchedule?.let { scheduleRepository.getWorkTypeById(it.workTypeId) }
+
+        val nextSchedule = scheduleRepository.getScheduleByDate(date.plusDays(1))
+        val nextWorkType = nextSchedule?.let { scheduleRepository.getWorkTypeById(it.workTypeId) }
+
+        val targetWindow = sleepTargetCalculator.calculateTargetSleepWindow(
+            workType = workType, 
+            workDate = date,
+            previousWorkType = prevWorkType,
+            nextWorkType = nextWorkType
+        )
         
         // Return if bed time is in future relative to now (with some buffer, e.g. not passed significantly)
         // If it's 2 AM and target was 23:00 yesterday, logic handles dates?

@@ -24,7 +24,8 @@ object DatabaseModule {
             context,
             AppDatabase::class.java,
             "shift_sleep_db"
-        ).build()
+        ).fallbackToDestructiveMigration()
+        .build()
     }
 
     @Provides
