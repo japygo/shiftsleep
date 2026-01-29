@@ -34,6 +34,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlin.math.sqrt
 import kotlin.math.log10
@@ -128,10 +129,11 @@ class SleepTrackingService : Service() {
         startForegroundService(isPreStart = true)
         
         autoStartJob = serviceScope.launch {
-            kotlinx.coroutines.delay(10000) // 10 seconds countdown
+            val prefs = userPreferencesRepository.getUserPreferences().firstOrNull()
+            val delaySeconds = prefs?.autoStartDelaySeconds ?: 10
+            kotlinx.coroutines.delay(delaySeconds * 1000L) // Configurable countdown
             // Transition to start
-             startTracking(intent) // Pass original extras if any
-             // Update notification handled inside startTracking calls startForegroundService(false)
+             startTracking(intent) 
         }
     }
     
@@ -155,6 +157,7 @@ class SleepTrackingService : Service() {
     private var accumulatedSnoringMinutes: Int = 0
     private var accumulatedNoiseEvents: Int = 0
     private var currentMinuteSnoreDetected: Boolean = false // Flag to avoid double counting per minute
+    private var currentMinuteMaxMovement: Float = 0f
     private var minuteTrackerTime: Long = 0L
 
     // ... (existing code)
@@ -170,9 +173,8 @@ class SleepTrackingService : Service() {
         
         accumulatedSnoringMinutes = 0
         accumulatedNoiseEvents = 0
-        minuteTrackerTime = System.currentTimeMillis()
-        
-        accumulatedNoiseEvents = 0
+        currentMinuteSnoreDetected = false
+        currentMinuteMaxMovement = 0f
         minuteTrackerTime = System.currentTimeMillis()
         
         acquireWakeLock()
@@ -191,13 +193,13 @@ class SleepTrackingService : Service() {
                          val windowStart = target.minusMinutes(smartAlarmWindowMinutes)
                          val inWindow = now.isAfter(windowStart) && now.isBefore(target)
                          val isOverdue = now.isAfter(target)
-                         if ((inWindow && magnitude > 1.2f) || isOverdue) {
+                         if ((inWindow && magnitude > com.japygo.shiftsleep.domain.model.SmartAlarmThresholds.MOVEMENT_THRESHOLD) || isOverdue) {
                              triggerAlarm()
                          }
                          
                          // Auto Stop Logic (PRD 2.1)
-                         // Stop 2 hours after target wake time
-                         if (now.isAfter(target.plusHours(2))) {
+                         // Stop X hours after target wake time
+                         if (now.isAfter(target.plusHours(com.japygo.shiftsleep.domain.model.SmartAlarmThresholds.AUTO_STOP_DELAY_HOURS))) {
                              stopTracking()
                              showNotification(
                                  getString(R.string.notification_auto_stop_title),
@@ -206,6 +208,11 @@ class SleepTrackingService : Service() {
                              return@collect // Stop collecting
                          }
                      }
+                }
+
+                // Track peak movement for the current minute
+                if (magnitude > currentMinuteMaxMovement) {
+                    currentMinuteMaxMovement = magnitude
                 }
 
                 if (magnitude > 1.2f) { 
@@ -268,10 +275,22 @@ class SleepTrackingService : Service() {
                         // Simple 1-minute bucket tracking
                         val now = System.currentTimeMillis()
                         if (now - minuteTrackerTime > 60000) {
+                            // Save the peak movement for this minute if it hasn't been logged yet
+                            // (We log high movements immediately, but need a baseline for quiet minutes)
+                            sleepLogs.add(
+                                com.japygo.shiftsleep.data.local.entity.SleepLogEntity(
+                                    sessionId = 0,
+                                    timestamp = LocalDateTime.now(),
+                                    type = com.japygo.shiftsleep.data.local.entity.LogType.MOVEMENT,
+                                    value = currentMinuteMaxMovement
+                                )
+                            )
+
                             if (currentMinuteSnoreDetected) {
                                 accumulatedSnoringMinutes++
                                 currentMinuteSnoreDetected = false
                             }
+                            currentMinuteMaxMovement = 0f
                             minuteTrackerTime = now
                             serviceScope.launch { userPreferencesRepository.updateHeartbeat() }
                         }

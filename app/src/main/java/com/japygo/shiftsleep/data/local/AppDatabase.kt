@@ -17,7 +17,7 @@ import com.japygo.shiftsleep.data.local.entity.WorkTypeEntity
         SleepLogEntity::class
     ],
     version = 1,
-    exportSchema = false
+    exportSchema = true
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {

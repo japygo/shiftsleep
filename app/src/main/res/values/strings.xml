@@ -223,16 +223,29 @@
     <string name="analysis_grade_poor">부족</string>
     <string name="analysis_grade_bad">나쁨</string>
     <string name="analysis_empty_msg">수면 데이터가 없습니다.</string>
+    <string name="analysis_accuracy_disclaimer">본 수면 분석 결과는 가속도계 데이터 기반의 추정치이며, 의료기기의 정밀도와는 차이가 있을 수 있습니다.</string>
     <string name="analysis_btn_back">뒤로 가기</string>
     
     <!-- Notifications -->
     <string name="notification_caffeine_title">카페인 섭취 중단</string>
     <string name="notification_caffeine_msg">숙면을 위해 지금부터 카페인 섭취를 피해주세요.</string>
     <string name="notification_nap_title">낮잠 종료!</string>
-    <string name="notification_nap_msg">일어나서 다시 활기찬 일상을 시작할 시간입니다!</string>
+    <string name="notification_nap_msg">일어날 시간입니다! 활기차게 업무를 준비하세요.</string>
+    <string name="nap_advice_prophylactic_long">추가 에너지가 필요합니다. 2시간 정도의 충분한 예방적 낮잠을 추천합니다.</string>
+    <string name="nap_advice_prophylactic_standard">야간 근무 전 90분(1사이클)의 낮잠이 최적의 컨디션을 만듭니다.</string>
+    <string name="nap_advice_prophylactic_short">시간이 부족할 땐 20분의 파워냅으로 각성도를 유지하세요.</string>
+    <string name="nap_advice_not_recommended">지금은 낮잠을 피하는 것이 좋습니다. 대신 밝은 조명이나 가벼운 산책으로 잠을 깨워보세요.</string>
+    <string name="nap_advice_caffeine_alternative">낮잠 대신 전략적인 카페인 섭취가 도움될 수 있습니다.</string>
     
     <!-- Errors -->
     <string name="error_failed_add_work_type">근무 유형 추가에 실패했습니다.</string>
+    <string name="dialog_interruption_title">측정 중단 확인</string>
+    <string name="dialog_interruption_message">측정을 중단하시겠습니까? 중단 사유를 선택해주세요.</string>
+    <string name="interruption_reason_wake_up">잠에서 깼음</string>
+    <string name="interruption_reason_accidental">실수로 중단됨</string>
+    <string name="interruption_reason_emergency">긴급 상황</string>
+    <string name="dialog_action_resume">계속하기</string>
+    <string name="dialog_action_stop">중단하기</string>
     <string name="error_failed_delete_work_type">근무 유형 삭제에 실패했습니다.</string>
     <string name="error_delete_system_default">기본 근무 유형은 삭제할 수 없습니다.</string>
     <!-- Battery Optimization -->
@@ -256,6 +269,10 @@
     <string name="rationale_off_to_night">야간 근무를 준비하기 위한 예방적 낮잠입니다.\n- 밤샘 근무 중 집중력을 유지하기 위해 오후에 미리 자두는 것이 좋습니다.\n- 4-7시간 정도의 충분한 낮잠이 야근 컨디션 조절에 핵심입니다.</string>
     <string name="rationale_night_to_day_1">주간 생활로 돌아가기 위한 점진적 전환 전략입니다.\n- 잠을 나누어 자면 리듬 전환에 훨씬 효과적입니다.\n- 적절한 광 노출과 수면 타이밍으로 빠르게 적응할 수 있습니다.</string>
     <string name="rationale_day_to_night_1">야간 근무 적응을 위한 앵커 수면 전략입니다.\n- 야간 근무 전 4-7시간의 규칙적인 수면이 에너지 비축에 효과적입니다.\n- 정상 수면과 준비 낮잠을 병행하는 것이 컨디션 유지에 더 좋습니다.</string>
+    <string name="advice_risk_same_day_transition">⚠️ 당일 근무 전환은 심각한 피로를 유발할 수 있습니다. 각별히 주의하세요.</string>
+    <string name="advice_light_therapy_advance">기상 직후 30분간 햇빛을 쬐어 주간 리듬으로의 전환을 앞당기세요.</string>
+    <string name="advice_light_therapy_delay">저녁 시간에 밝은 조명을 활용하여 야간 근무 적응을 돕고 리듬을 늦추세요.</string>
+    <string name="advice_caffeine_strategic">출근 직후 카페인 섭취는 초기 각성도 유지에 효과적입니다. (취침 6시간 전까지만)</string>
 
     <!-- Sleep Debt Severity -->
     <string name="debt_severity_critical">심각한 수면 부채 (Critical Sleep Debt)</string>
@@ -263,7 +280,8 @@
     <string name="debt_severity_moderate">수면 부족 주의 (Sleep Deficit)</string>
     <string name="debt_severity_mild">양호 (Good)</string>
     <string name="settings_section_measurement">수면 측정 자동화</string>
-    <string name="settings_auto_start">수면 자동 측정 시작</string>
+    <string name="settings_auto_start">자동 측정 활성화</string>
+    <string name="settings_auto_start_delay">자동 측정 지연 시간 (초)</string>
 
     <string name="notification_auto_stop_title">수면 측정 자동 종료</string>
     <string name="notification_auto_stop_msg">기상 예정 시간 2시간 경과로 측정이 자동 종료되었습니다.</string>

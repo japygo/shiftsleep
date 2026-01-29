@@ -193,7 +193,7 @@ class HomeViewModel @Inject constructor(
                      else -> SleepWarningStatus.None
                 }
 
-                val swsdType = checkSWSDUseCase(recentSessions)
+                val swsdType = checkSWSDUseCase(recentSessions, maxOf(0, cumulativeSleepDebt))
 
                 // Final Advice adjustment for unscheduled days
                 val finalAdvice = if (upcomingSleep == null && lastSession == null) {

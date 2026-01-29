@@ -19,5 +19,6 @@ data class UserPreferences(
     val isAlarmSoundEnabled: Boolean = true,
     val isAlarmVibrationEnabled: Boolean = true,
     val isBedtimeNotificationEnabled: Boolean = true,
-    val isAutoStartEnabled: Boolean = false
+    val isAutoStartEnabled: Boolean = false,
+    val autoStartDelaySeconds: Int = 10
 )

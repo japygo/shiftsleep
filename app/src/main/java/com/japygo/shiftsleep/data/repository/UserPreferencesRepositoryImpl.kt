@@ -38,6 +38,7 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         val IS_ALARM_VIBRATION_ENABLED = booleanPreferencesKey("is_alarm_vibration_enabled")
         val IS_BEDTIME_NOTIFICATION_ENABLED = booleanPreferencesKey("is_bedtime_notification_enabled")
         val IS_AUTO_START_ENABLED = booleanPreferencesKey("is_auto_start_enabled")
+        val AUTO_START_DELAY_SECONDS = intPreferencesKey("auto_start_delay_seconds")
     }
 
     override val isOnboardingCompleted: Flow<Boolean> = dataStore.data
@@ -123,7 +124,8 @@ class UserPreferencesRepositoryImpl @Inject constructor(
                 isAlarmSoundEnabled = preferences[PreferencesKeys.IS_ALARM_SOUND_ENABLED] ?: true,
                 isAlarmVibrationEnabled = preferences[PreferencesKeys.IS_ALARM_VIBRATION_ENABLED] ?: true,
                 isBedtimeNotificationEnabled = preferences[PreferencesKeys.IS_BEDTIME_NOTIFICATION_ENABLED] ?: true,
-                isAutoStartEnabled = preferences[PreferencesKeys.IS_AUTO_START_ENABLED] ?: false
+                isAutoStartEnabled = preferences[PreferencesKeys.IS_AUTO_START_ENABLED] ?: false,
+                autoStartDelaySeconds = preferences[PreferencesKeys.AUTO_START_DELAY_SECONDS] ?: 10
             )
         }
 
@@ -169,5 +171,9 @@ class UserPreferencesRepositoryImpl @Inject constructor(
 
     override suspend fun setAutoStartEnabled(enabled: Boolean) {
         dataStore.edit { it[PreferencesKeys.IS_AUTO_START_ENABLED] = enabled }
+    }
+
+    override suspend fun setAutoStartDelaySeconds(seconds: Int) {
+        dataStore.edit { it[PreferencesKeys.AUTO_START_DELAY_SECONDS] = seconds }
     }
 }

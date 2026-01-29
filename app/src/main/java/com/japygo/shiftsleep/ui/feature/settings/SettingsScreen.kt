@@ -129,6 +129,20 @@ fun SettingsScreen(
                 onCheckedChange = { viewModel.toggleAutoStart(it) }
             )
 
+            if (preferences.isAutoStartEnabled) {
+                Text(
+                    text = stringResource(R.string.settings_auto_start_delay) + ": ${preferences.autoStartDelaySeconds}s",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+                Slider(
+                    value = preferences.autoStartDelaySeconds.toFloat(),
+                    onValueChange = { viewModel.setAutoStartDelay(it.toInt()) },
+                    valueRange = 0f..60f,
+                    steps = 5 // 10s intervals roughly if 60/6
+                )
+            }
+
             Divider(modifier = Modifier.padding(vertical = 8.dp))
 
             // New Stability Section

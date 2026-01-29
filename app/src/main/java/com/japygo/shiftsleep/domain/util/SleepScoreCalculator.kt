@@ -9,6 +9,17 @@ import kotlin.math.roundToInt
 
 class SleepScoreCalculator @Inject constructor() {
 
+    companion object {
+        // Cole Algorithm / PRD 2.3 Constants
+        private const val DEEP_SLEEP_MAX = 0.05f      // m/s²
+        private const val LIGHT_SLEEP_MAX = 0.15f     // m/s²
+        private const val AWAKE_MIN = 0.15f           // m/s²
+        private const val REM_MOVEMENT_MAX = 0.12f    // m/s²
+        
+        private const val REM_CYCLE_MINUTES = 90
+        private const val REM_WINDOW_MINUTES = 20     // 20 min window at the end of cycle
+    }
+
     data class ScoreResult(
         val totalScore: Int,
         val scoreQuantity: Int,
@@ -27,55 +38,65 @@ class SleepScoreCalculator @Inject constructor() {
         logs: List<SleepLogEntity>,
         snoringMinutes: Int,
         noiseEvents: Int,
-        targetSleepMinutes: Int = 480 // 8 hours default
+        targetSleepMinutes: Int = 480, // 8 hours default
+        isPreviousDayDebtHigh: Boolean = false
     ): ScoreResult {
         val totalBedMinutes = ChronoUnit.MINUTES.between(startTime, endTime).toInt().coerceAtLeast(1)
         
-        // 1. Analyze Logs to determine Wake/Deep periods
-        // Simplified Logic for MVP:
-        // - Movement logs > Threshold count as "Awake/Restless"
-        // - No logs for X minutes? Deep sleep? 
-        // - This is an approximation since we don't have full continuous sensor data logging.
-        
-        // Let's assume:
-        // - Each movement log > 1.2 magnitude implies ~1 minute of "not deep" or "awake".
-        // - If movement is *very* high (> 3.0), count as awake/interruption.
-        
-        val movementLogs = logs.filter { it.type == LogType.MOVEMENT }
-        val highMovementCount = movementLogs.count { it.value > 1.2f }
-        val veryHighMovementCount = movementLogs.count { it.value > 2.5f } // Proxy for WakeUp
-        
-        // Estimate Awake Time: High movements * 1 minute (rough)
-        val estimatedAwakeMinutes = highMovementCount * 1 
-        val actualSleepMinutes = (totalBedMinutes - estimatedAwakeMinutes).coerceAtLeast(0)
-        
-        // Estimate Deep Sleep: 
-        // Total Time - (Movement Minutes * Factor) - (Snoring Minutes)
-        // This is tricky without continuous sampling. 
-        // Let's rely on "Continuity" of silence/stillness.
-        // For MVP: Assume 20% is deep by default, reduce based on movement density.
-        // Or: 100% - (Awake%) - (Light%)
-        // Let's use a simpler heuristic based on PRD:
-        // Estimate Deep Sleep - Refined Heuristic (PRD 2.3 / Cole et al. 1992 principles)
-        // Deep Sleep is characterized by very low movement (< 0.05g).
-        // Our logs capture movements > 1.2 magnitude. 
-        // Absence of logs implies stillness (likely Deep or Light).
-        
-        // Revised Logic:
-        // Base Deep Sleep Cap: 20-25% (Typical healthy adult).
-        // Penalize heavily for "High" movements (> 2.5), reducing deep sleep potential blocks.
-        // Penalize moderately for "Medium" movements (> 1.2).
-        
-        val deepSleepBaseRatio = 0.22f // Target ~22%
-        
-        // Calculate a "Disruption Factor"
-        // If density is high, Deep Sleep becomes impossible.
-        // Penalty = (movementCount * 1.5 mins) / totalMinutes
-        val disruptionPenalty = (highMovementCount * 1.5f + veryHighMovementCount * 3.0f) / totalBedMinutes
-        
-        // Remaining capacity for Deep Sleep
-        val deepSleepRatio = (deepSleepBaseRatio - disruptionPenalty).coerceIn(0.05f, 0.25f)
-        val deepSleepMinutes = (totalBedMinutes * deepSleepRatio).toInt()
+        // 1. Bucket logs by minute
+        val minuteBuckets = Array(totalBedMinutes) { mutableListOf<Float>() }
+        logs.filter { it.type == LogType.MOVEMENT }.forEach { log ->
+            val min = ChronoUnit.MINUTES.between(startTime, log.timestamp).toInt()
+            if (min in 0 until totalBedMinutes) {
+                minuteBuckets[min].add(log.value)
+            }
+        }
+
+        // 2. Classify each minute
+        var awakeMinutes = 0
+        var deepMinutes = 0
+        var remMinutes = 0
+        var lightMinutes = 0
+
+        val minuteStages = IntArray(totalBedMinutes) // 0: Awake, 1: Light, 2: Deep, 3: REM
+
+        for (i in 0 until totalBedMinutes) {
+            val maxMovement = minuteBuckets[i].maxOrNull() ?: 0f
+            val cyclePosition = i % REM_CYCLE_MINUTES
+            val isRemWindow = cyclePosition > (REM_CYCLE_MINUTES - REM_WINDOW_MINUTES)
+
+            minuteStages[i] = when {
+                maxMovement >= AWAKE_MIN -> 0
+                maxMovement >= LIGHT_SLEEP_MAX -> 1
+                isRemWindow && maxMovement <= REM_MOVEMENT_MAX -> 3
+                maxMovement <= DEEP_SLEEP_MAX -> 2
+                else -> 1 // Default to Light
+            }
+        }
+
+        // 3. Stage Persistence (Simple smoothing - 3 minute window)
+        val smoothedStages = IntArray(totalBedMinutes)
+        for (i in 0 until totalBedMinutes) {
+            if (i > 0 && i < totalBedMinutes - 1) {
+                val prev = minuteStages[i-1]
+                val curr = minuteStages[i]
+                val next = minuteStages[i+1]
+                smoothedStages[i] = if (prev == next) prev else curr
+            } else {
+                smoothedStages[i] = minuteStages[i]
+            }
+        }
+
+        smoothedStages.forEach { stage ->
+            when (stage) {
+                0 -> awakeMinutes++
+                1 -> lightMinutes++
+                2 -> deepMinutes++
+                3 -> remMinutes++
+            }
+        }
+
+        val actualSleepMinutes = (totalBedMinutes - awakeMinutes).coerceAtLeast(0)
         
         // 1. Quantity Score (Max 50)
         // (Actual / Target) * 50
@@ -94,7 +115,7 @@ class SleepScoreCalculator @Inject constructor() {
 
         // 3. Deep Sleep Score (Max 20)
         // Target 13-23%
-        val deepRatio = if (actualSleepMinutes > 0) deepSleepMinutes.toFloat() / actualSleepMinutes else 0f
+        val deepRatio = if (actualSleepMinutes > 0) deepMinutes.toFloat() / actualSleepMinutes else 0f
         
         // PRD 4.1 Improvement: Deep Sleep Scoring
         // Normal Range: 13-23% (Max Score)
@@ -106,24 +127,24 @@ class SleepScoreCalculator @Inject constructor() {
             deepRatio in 0.13..0.23 -> 20f
             deepRatio in 0.23..0.28 -> 19f // Minimal penalty (-1) for recovery sleep
             deepRatio > 0.28 -> {
-                val excess = deepRatio - 0.28f
-                // Max 3 points penalty for being excessively deep (sleep inertia risk)
-                20f - (excess * 20).coerceAtMost(3f)
+                val penalty = ((deepRatio - 0.28f) * 20).coerceAtMost(3f)
+                val finalPenalty = if (isPreviousDayDebtHigh) penalty * 0.5f else penalty
+                20f - finalPenalty
             }
             deepRatio >= 0.10 -> (deepRatio / 0.13f * 20f)
             else -> (deepRatio / 0.10f * 10f)
         }.roundToInt()
 
         // 4. Continuity Score (Max 10)
-        // Wake ups (Very high movement clusters)
-        // Simple cluster logic: if logs are close together, count as 1 event.
-        // For MVP, just use raw very high movement logs as "events" but capped.
-        // Ideally we'd group them. Let's use veryHighMovementCount / 5 as approximation of "Events".
-        val wakeUpEvents = (veryHighMovementCount / 5).coerceAtLeast(0)
+        // Count stage changes back to Awake
+        var awakenings = 0
+        for (i in 1 until totalBedMinutes) {
+            if (smoothedStages[i] == 0 && smoothedStages[i-1] != 0) awakenings++
+        }
         val scoreContinuity = when {
-            wakeUpEvents <= 1 -> 10f
-            wakeUpEvents == 2 -> 7f
-            wakeUpEvents == 3 -> 4f
+            awakenings <= 1 -> 10f
+            awakenings == 2 -> 7f
+            awakenings == 3 -> 4f
             else -> 0f
         }.roundToInt()
 

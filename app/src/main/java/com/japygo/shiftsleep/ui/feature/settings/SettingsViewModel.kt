@@ -75,7 +75,12 @@ class SettingsViewModel @Inject constructor(
     fun toggleAutoStart(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setAutoStartEnabled(enabled)
-            // Note: HomeViewModel observes this and will update alarm accordingly.
+        }
+    }
+
+    fun setAutoStartDelay(seconds: Int) {
+        viewModelScope.launch {
+            userPreferencesRepository.setAutoStartDelaySeconds(seconds)
         }
     }
 

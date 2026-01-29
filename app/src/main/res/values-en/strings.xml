@@ -221,6 +221,7 @@
     <string name="analysis_grade_poor">Poor</string>
     <string name="analysis_grade_bad">Bad</string>
     <string name="analysis_empty_msg">No sleep data available.</string>
+    <string name="analysis_accuracy_disclaimer">This sleep analysis is an estimate based on accelerometer data and may differ from medical-grade devices.</string>
     <string name="analysis_btn_back">Go Back</string>
     
     <!-- Notifications -->
@@ -228,9 +229,21 @@
     <string name="notification_caffeine_msg">Avoid caffeine now for better sleep.</string>
     <string name="notification_nap_title">Nap Finished!</string>
     <string name="notification_nap_msg">Time to wake up and get back to action!</string>
+    <string name="nap_advice_prophylactic_long">Extra energy needed. A full 2-hour prophylactic nap is recommended.</string>
+    <string name="nap_advice_prophylactic_standard">A 90-minute (1 cycle) nap before a night shift optimizes focus.</string>
+    <string name="nap_advice_prophylactic_short">When short on time, a 20-minute power nap helps maintain alertness.</string>
+    <string name="nap_advice_not_recommended">Napping is not recommended now. Try bright light or a quick walk instead.</string>
+    <string name="nap_advice_caffeine_alternative">Strategic caffeine intake may help as an alternative to a nap.</string>
     
     <!-- Errors -->
     <string name="error_failed_add_work_type">Failed to add work type.</string>
+    <string name="dialog_interruption_title">Confirm Stop Tracking</string>
+    <string name="dialog_interruption_message">Do you want to stop tracking? Please select a reason.</string>
+    <string name="interruption_reason_wake_up">Woke up</string>
+    <string name="interruption_reason_accidental">Accidental stop</string>
+    <string name="interruption_reason_emergency">Emergency</string>
+    <string name="dialog_action_resume">Resume</string>
+    <string name="dialog_action_stop">Stop Tracking</string>
     <string name="error_failed_delete_work_type">Failed to delete work type.</string>
     <string name="error_delete_system_default">System default work types cannot be deleted.</string>
     <!-- Battery Optimization -->
@@ -260,6 +273,10 @@
     <string name="rationale_off_to_night">Prophylactic nap to prepare for the night shift:\n- Nap in the afternoon to stay alert during the night.\n- A 4-7h nap is key to maintaining your condition for night work.</string>
     <string name="rationale_night_to_day_1">Gradual transition strategy to return to a daytime rhythm:\n- Splitting your sleep is much more effective for rhythm adjustment.\n- Proper light exposure and sleep timing help you adapt quickly.</string>
     <string name="rationale_day_to_night_1">Anchor sleep strategy for night shift adaptation:\n- 4-7h of regular sleep before night work effectively reserves energy.\n- Combining normal sleep and a prep nap works better to maintain focus.</string>
+    <string name="advice_risk_same_day_transition">⚠️ Same-day shift transition can cause severe fatigue. Please be extra cautious.</string>
+    <string name="advice_light_therapy_advance">Get sunlight for 30 min immediately after waking to advance your daytime rhythm.</string>
+    <string name="advice_light_therapy_delay">Use bright light in the evening to help adapt to night shifts and delay your rhythm.</string>
+    <string name="advice_caffeine_strategic">Caffeine right after starting work helps maintain initial alertness. (Avoid 6h before bed)</string>
 
     <!-- Sleep Debt Severity -->
     <string name="debt_severity_critical">Critical Sleep Debt</string>
@@ -267,7 +284,8 @@
     <string name="debt_severity_moderate">Sleep Deficit Caution</string>
     <string name="debt_severity_mild">Good</string>
     <string name="settings_section_measurement">Automated Tracking</string>
-    <string name="settings_auto_start">Auto-start Sleep Measurement</string>
+    <string name="settings_auto_start">Enable Auto-Start</string>
+    <string name="settings_auto_start_delay">Auto-Start Delay (Seconds)</string>
 
     <string name="notification_auto_stop_title">Sleep Tracking Auto-stopped</string>
     <string name="notification_auto_stop_msg">Tracking stopped automatically 2 hours after wake time.</string>

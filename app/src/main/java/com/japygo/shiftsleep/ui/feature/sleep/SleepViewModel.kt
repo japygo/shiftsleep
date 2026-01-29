@@ -8,8 +8,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
-
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -19,6 +19,13 @@ class SleepViewModel @Inject constructor(
     private val scheduleRepository: com.japygo.shiftsleep.domain.repository.ScheduleRepository,
     private val sleepTargetCalculator: com.japygo.shiftsleep.domain.util.SleepTargetCalculator
 ) : ViewModel() {
+    
+    private val _showInterruptionDialog = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val showInterruptionDialog = _showInterruptionDialog.asStateFlow()
+
+    fun setShowInterruptionDialog(show: Boolean) {
+        _showInterruptionDialog.value = show
+    }
 
     val isTracking: StateFlow<Boolean> = observeTrackingStateUseCase.isTracking
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
@@ -44,6 +51,13 @@ class SleepViewModel @Inject constructor(
             } else {
                 toggleSleepTrackingUseCase(false)
             }
+        }
+    }
+
+    fun stopTracking(reason: String? = null) {
+        viewModelScope.launch {
+            toggleSleepTrackingUseCase(false)
+            _showInterruptionDialog.value = false
         }
     }
     

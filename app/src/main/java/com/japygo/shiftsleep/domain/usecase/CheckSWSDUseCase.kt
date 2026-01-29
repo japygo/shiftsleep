@@ -5,18 +5,23 @@ import com.japygo.shiftsleep.domain.model.SWSDType
 import javax.inject.Inject
 
 class CheckSWSDUseCase @Inject constructor() {
-    operator fun invoke(recentSessions: List<SleepSessionEntity>): SWSDType {
-        // Evaluate last 7 sessions at most
-        val sessions = recentSessions.take(7)
-        if (sessions.isEmpty()) return SWSDType.NONE
+    operator fun invoke(
+        recentSessions: List<SleepSessionEntity>,
+        cumulativeDebtMinutes: Int
+    ): SWSDType {
+        if (recentSessions.isEmpty()) return SWSDType.NONE
 
-        val scores = sessions.map { it.sleepScore }
-        val lowScoreDays = scores.count { it < 60 }
-        val averageScore = scores.average()
+        val sessions = recentSessions.take(7)
+        val averageActualSleep = sessions.map { it.durationMinutes.toDouble() }.average()
+        val lowScoreDays = sessions.count { it.sleepScore < 60 }
 
         return when {
-            lowScoreDays >= 5 -> SWSDType.HIGH_RISK
-            averageScore < 65 -> SWSDType.MEDIUM_RISK
+            // High Risk: Avg sleep < 5h AND significant debt OR persistent low scores
+            (averageActualSleep < 300.0 && cumulativeDebtMinutes > 300) || lowScoreDays >= 5 -> SWSDType.HIGH_RISK
+            
+            // Medium Risk: Avg sleep < 6h OR moderate debt OR some low scores
+            averageActualSleep < 360.0 || cumulativeDebtMinutes > 180 || lowScoreDays >= 3 -> SWSDType.MEDIUM_RISK
+            
             else -> SWSDType.NONE
         }
     }

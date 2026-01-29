@@ -97,11 +97,22 @@ class SleepTargetCalculator @Inject constructor(
         val lastShift = sortedShifts.last()
         val currentShiftCategory = categorizeShift(lastShift.startTime)
         
+        val mainSleepNote = StringBuilder()
+        val prevLastShift = previousWorkList.lastOrNull()
+        val prevCategory = prevLastShift?.let { categorizeShift(it.startTime) }
+
+        // Transition Detection (Previous -> Current)
+        if (prevCategory == ShiftCategory.NIGHT && currentShiftCategory == ShiftCategory.DAY) {
+            // High Risk: Night ended this morning, Day starts this morning/afternoon
+            mainSleepNote.append(context.getString(com.japygo.shiftsleep.R.string.advice_risk_same_day_transition))
+            mainSleepNote.append("\n" + context.getString(com.japygo.shiftsleep.R.string.advice_caffeine_strategic))
+        }
+
         if (currentShiftCategory == ShiftCategory.NIGHT || sortedShifts.size > 1) {
             val workEndDateTime = calculateEndTime(date, lastShift)
             val bedTime = workEndDateTime.plusMinutes(commuteMinutes + windDownMinutes)
             val wakeTime = bedTime.plusHours(targetSleepHours)
-            schedules.add(SleepSchedule(bedTime, wakeTime, SleepType.NORMAL))
+            schedules.add(SleepSchedule(bedTime, wakeTime, SleepType.NORMAL, note = mainSleepNote.toString()))
         } else {
             // Standard Single DAY/EVENING Shift
             val firstShift = sortedShifts.first()
@@ -109,26 +120,69 @@ class SleepTargetCalculator @Inject constructor(
             val preparationMinutes = 60L
             val wakeTime = workStartDateTime.minusMinutes(commuteMinutes + preparationMinutes)
             val bedTime = wakeTime.minusHours(targetSleepHours)
-            schedules.add(SleepSchedule(bedTime, wakeTime, SleepType.NORMAL))
+            
+            // Advice for DAY shift after NIGHT
+            if (prevCategory == ShiftCategory.NIGHT) {
+                mainSleepNote.append("\n" + context.getString(com.japygo.shiftsleep.R.string.advice_light_therapy_advance))
+            }
+
+            schedules.add(SleepSchedule(bedTime, wakeTime, SleepType.NORMAL, note = mainSleepNote.toString().trim()))
         }
 
-        // 4. Prophylactic Nap for First Night Shift
-        val firstShift = sortedShifts.first()
-        if (categorizeShift(firstShift.startTime) == ShiftCategory.NIGHT) {
-            val prevShift = previousWorkList.lastOrNull()?.let { categorizeShift(it.startTime) }
-            if (prevShift != ShiftCategory.NIGHT) {
-                val workStartDateTime = LocalDateTime.of(date, firstShift.startTime)
-                val napStart = LocalDateTime.of(date, LocalTime.of(14, 0))
-                val napEnd = workStartDateTime.minusHours(1)
-                if (napEnd.isAfter(napStart)) {
-                    schedules.add(
-                        SleepSchedule(
-                            napStart, napEnd, SleepType.PROPHYLACTIC,
-                            note = context.getString(com.japygo.shiftsleep.R.string.rationale_off_to_night)
+        // 4. Refined Nap Logic (PRD 3.1 / Task 10.3)
+        schedules.addAll(calculateNapSchedules(date, sortedShifts, previousWorkList))
+
+        return schedules
+    }
+
+    private fun calculateNapSchedules(
+        date: LocalDate,
+        currentShifts: List<WorkTypeEntity>,
+        previousShifts: List<WorkTypeEntity>
+    ): List<SleepSchedule> {
+        val schedules = mutableListOf<SleepSchedule>()
+        val firstShift = currentShifts.firstOrNull() ?: return emptyList()
+        val firstShiftCategory = categorizeShift(firstShift.startTime)
+        val workStartDateTime = LocalDateTime.of(date, firstShift.startTime)
+        val now = LocalDateTime.now() // For simplicity, though in actual calculation we use 'date' context
+
+        // A. Prophylactic Nap for Night Shift
+        if (firstShiftCategory == ShiftCategory.NIGHT) {
+            val prevShiftCategory = previousShifts.lastOrNull()?.let { categorizeShift(it.startTime) }
+            
+            // Only suggest nap if not already on continuous nights (or if user needs extra energy)
+            if (prevShiftCategory != ShiftCategory.NIGHT) {
+                val hoursUntilWork = java.time.Duration.between(now, workStartDateTime).toHours()
+                
+                val (napDurationMinutes, noteResId) = when {
+                    hoursUntilWork >= 7 -> 120L to com.japygo.shiftsleep.R.string.nap_advice_prophylactic_long
+                    hoursUntilWork >= 4 -> 90L to com.japygo.shiftsleep.R.string.nap_advice_prophylactic_standard
+                    hoursUntilWork >= 2 -> 20L to com.japygo.shiftsleep.R.string.nap_advice_prophylactic_short
+                    else -> 0L to com.japygo.shiftsleep.R.string.nap_advice_not_recommended
+                }
+
+                if (napDurationMinutes > 0) {
+                    val napEnd = workStartDateTime.minusHours(1) // Wake up 1h before work
+                    val napStart = napEnd.minusMinutes(napDurationMinutes)
+                    
+                    if (napStart.isAfter(now)) {
+                        schedules.add(
+                            SleepSchedule(
+                                napStart, napEnd, SleepType.PROPHYLACTIC,
+                                note = context.getString(noteResId)
+                            )
                         )
-                    )
+                    }
                 }
             }
+        }
+
+        // B. Daytime Worker Nap Restriction (PRD 3.1)
+        // If current shift is DAY/EVENING, restrict naps after 15:00
+        if (firstShiftCategory == ShiftCategory.DAY || firstShiftCategory == ShiftCategory.EVENING) {
+            // This is more about "Advice" rather than adding a schedule, 
+            // but if we were to suggest a power nap, it must be before 15:00.
+            // Currently we don't suggest random naps for day workers.
         }
 
         return schedules
@@ -143,37 +197,54 @@ class SleepTargetCalculator @Inject constructor(
         val prevShift = previousWork?.let { categorizeShift(it.startTime) }
         val nextShift = nextWork?.let { categorizeShift(it.startTime) }
 
-        // Case 1: Night -> Off -> Day (Transition)
+        // 1. Night -> Off -> Day (Transition)
         if (prevShift == ShiftCategory.NIGHT && nextShift == ShiftCategory.DAY) {
-             val recoveryStart = LocalDateTime.of(date, LocalTime.of(8, 30))
-             val recoveryEnd = recoveryStart.plusHours(6).plusMinutes(30)
-             val transitionStart = LocalDateTime.of(date, LocalTime.of(21, 0))
-             val transitionEnd = LocalDateTime.of(date.plusDays(1), LocalTime.of(7, 30))
-             
-             return listOf(
-                 SleepSchedule(recoveryStart, recoveryEnd, SleepType.RECOVERY, note = context.getString(com.japygo.shiftsleep.R.string.rationale_night_to_off)),
-                 SleepSchedule(transitionStart, transitionEnd, SleepType.NORMAL, note = context.getString(com.japygo.shiftsleep.R.string.rationale_night_to_day_1))
-             )
+            val recoveryStart = LocalDateTime.of(date, LocalTime.of(8, 30))
+            val recoveryEnd = recoveryStart.plusHours(6).plusMinutes(30)
+            val transitionStart = LocalDateTime.of(date, LocalTime.of(21, 0))
+            val transitionEnd = LocalDateTime.of(date.plusDays(1), LocalTime.of(7, 30))
+            
+            val note1 = context.getString(com.japygo.shiftsleep.R.string.rationale_night_to_off) + 
+                       "\n" + context.getString(com.japygo.shiftsleep.R.string.advice_light_therapy_advance)
+            val note2 = context.getString(com.japygo.shiftsleep.R.string.rationale_night_to_day_1)
+            
+            return listOf(
+                SleepSchedule(recoveryStart, recoveryEnd, SleepType.RECOVERY, note = note1),
+                SleepSchedule(transitionStart, transitionEnd, SleepType.NORMAL, note = note2)
+            )
         }
         
+        // 2. Night -> Off -> Night (Consecutive Night Preparation)
+        if (prevShift == ShiftCategory.NIGHT && nextShift == ShiftCategory.NIGHT) {
+            val bedTime = LocalDateTime.of(date, LocalTime.of(9, 0))
+            val wakeTime = bedTime.plusHours(8)
+            val napStart = LocalDateTime.of(date, LocalTime.of(22, 0))
+            val napEnd = napStart.plusHours(1)
+            
+            return listOf(
+                SleepSchedule(bedTime, wakeTime, SleepType.RECOVERY, note = context.getString(com.japygo.shiftsleep.R.string.rationale_night_to_off)),
+                SleepSchedule(napStart, napEnd, SleepType.PROPHYLACTIC, note = context.getString(com.japygo.shiftsleep.R.string.rationale_off_to_night))
+            )
+        }
+
         if (prevShift == ShiftCategory.NIGHT) {
-             val bedTime = LocalDateTime.of(date, LocalTime.of(9, 0))
-             val wakeTime = bedTime.plusHours(9)
-             return listOf(SleepSchedule(bedTime, wakeTime, SleepType.RECOVERY, note = context.getString(com.japygo.shiftsleep.R.string.rationale_night_to_off)))
+            val bedTime = LocalDateTime.of(date, LocalTime.of(9, 0))
+            val wakeTime = bedTime.plusHours(9)
+            return listOf(SleepSchedule(bedTime, wakeTime, SleepType.RECOVERY, note = context.getString(com.japygo.shiftsleep.R.string.rationale_night_to_off)))
         }
 
         if (nextShift == ShiftCategory.NIGHT) {
-             // Prepare for Night Shift (Prophylactic Nap or slightly earlier bedtime)
-             // If today is Off and tomorrow is Night, we recommend standard sleep + nap tomorrow
-             // But for today, just routine sleep.
-             val bedTime = LocalDateTime.of(date, LocalTime.of(23, 0))
-             val wakeTime = bedTime.plusHours(targetSleepHours)
-             return listOf(SleepSchedule(bedTime, wakeTime, SleepType.NORMAL))
+            // Anchor Sleep Strategy
+            val bedTime = LocalDateTime.of(date, LocalTime.of(23, 0))
+            val wakeTime = bedTime.plusHours(targetSleepHours)
+            val note = context.getString(com.japygo.shiftsleep.R.string.rationale_day_to_night_1) + 
+                       "\n" + context.getString(com.japygo.shiftsleep.R.string.advice_light_therapy_delay)
+            return listOf(SleepSchedule(bedTime, wakeTime, SleepType.NORMAL, note = note))
         }
 
-        // Consecutive Off Days or No Schedule
+        // Consecutive Off Days or No Upcoming Schedule
         val bedTime = LocalDateTime.of(date, LocalTime.of(23, 0))
-        val wakeTime = bedTime.plusHours(targetSleepHours + 1) // Slightly longer sleep on off days
+        val wakeTime = bedTime.plusHours(targetSleepHours + 1)
         return listOf(
             SleepSchedule(
                 bedTime, 

@@ -261,8 +261,47 @@ fun SleepModeScreen(
 ) {
     val isTracking by viewModel.isTracking.collectAsState()
     val currentDecibel by viewModel.currentDecibel.collectAsState()
+    val showInterruptionDialog by viewModel.showInterruptionDialog.collectAsState()
     
     val context = LocalContext.current
+    
+    if (showInterruptionDialog) {
+        AlertDialog(
+            onDismissRequest = { viewModel.setShowInterruptionDialog(false) },
+            title = { Text(stringResource(R.string.dialog_interruption_title)) },
+            text = { 
+                Column {
+                    Text(stringResource(R.string.dialog_interruption_message))
+                    Spacer(modifier = Modifier.height(16.dp))
+                    
+                    val reasons = listOf(
+                        stringResource(R.string.interruption_reason_wake_up),
+                        stringResource(R.string.interruption_reason_accidental),
+                        stringResource(R.string.interruption_reason_emergency)
+                    )
+                    
+                    reasons.forEach { reason ->
+                        OutlinedButton(
+                            onClick = {
+                                viewModel.stopTracking(reason)
+                                onNavigateToAnalysis()
+                            },
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
+                        ) {
+                            Text(reason)
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { viewModel.setShowInterruptionDialog(false) }) {
+                    Text(stringResource(R.string.dialog_action_resume))
+                }
+            }
+        )
+    }
     val powerManager = remember { context.getSystemService(Context.POWER_SERVICE) as PowerManager }
     var isBatteryOptimized by remember { 
         mutableStateOf(powerManager.isIgnoringBatteryOptimizations(context.packageName)) 
@@ -350,8 +389,7 @@ fun SleepModeScreen(
         if (isTracking) {
              SlideToUnlockButton(
                  onUnlock = {
-                     viewModel.toggleTracking(false)
-                     onNavigateToAnalysis()
+                     viewModel.setShowInterruptionDialog(true)
                  },
                  modifier = Modifier.align(Alignment.CenterHorizontally)
              )
