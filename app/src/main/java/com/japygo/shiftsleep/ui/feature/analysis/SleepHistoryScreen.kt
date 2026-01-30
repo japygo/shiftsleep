@@ -24,6 +24,8 @@ import com.japygo.shiftsleep.data.local.entity.SleepSessionEntity
 import java.time.format.DateTimeFormatter
 import com.japygo.shiftsleep.ui.feature.analysis.components.WeekStatsChart
 import com.japygo.shiftsleep.ui.feature.analysis.components.MonthStatsChart
+import com.japygo.shiftsleep.ui.feature.analysis.components.DebtAccumulationChart
+import com.japygo.shiftsleep.domain.util.SleepDebtCalculator
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,6 +83,9 @@ fun SleepHistoryScreen(
                     )
                     WeekStatsChart(data = weeklyStats)
                     
+                    val sleepDebtHistory by viewModel.sleepDebtHistory.collectAsState()
+                    DebtAccumulationChart(history = sleepDebtHistory)
+
                     if (weeklyStats.isNotEmpty()) {
                         val estimate by viewModel.performanceEstimate.collectAsState()
                         estimate?.let { PerformanceEstimateSection(it) }

@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.emitAll
 import javax.inject.Inject
 
 @HiltViewModel
@@ -33,6 +34,36 @@ class SleepHistoryViewModel @Inject constructor(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = null
+    )
+
+    val sleepDebtHistory = kotlinx.coroutines.flow.flow {
+        // Initial fetch or observe
+        val sevenDaysAgo = java.time.LocalDate.now().minusDays(7)
+        emitAll(sleepRepository.getDebtHistorySince(sevenDaysAgo))
+    }.map { entities ->
+        // Convert Entity list to Domain model for the Chart
+        // Assuming we want the latest status + history for the chart
+        if (entities.isEmpty()) {
+            com.japygo.shiftsleep.domain.util.SleepDebtCalculator.SleepDebtHistory(0, emptyList(), 0)
+        } else {
+            val latest = entities.maxByOrNull { it.date }
+            val totalDebt = latest?.cumulativeDebtMinutes ?: 0
+            val consecutive = latest?.consecutiveLowSleepDays ?: 0
+            
+            // Map daily debts for the chart (last 7 entries)
+            val sortedEntities = entities.sortedBy { it.date }
+            val dailyDebts = sortedEntities.map { it.dailyChangeMinutes }
+            
+            com.japygo.shiftsleep.domain.util.SleepDebtCalculator.SleepDebtHistory(
+                totalDebt = totalDebt,
+                dailyDebts = dailyDebts,
+                consecutiveLowScoreDays = consecutive
+            )
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = com.japygo.shiftsleep.domain.util.SleepDebtCalculator.SleepDebtHistory(0, emptyList(), 0)
     )
 
     val weeklyStats: StateFlow<List<com.japygo.shiftsleep.ui.feature.analysis.components.DailySleepData>> = history

@@ -338,4 +338,6 @@
     <string name="notification_auto_start_title">수면 측정 자동 시작</string>
     <string name="notification_auto_start_msg">%d초 후 측정이 시작됩니다...</string>
     <string name="notification_auto_start_cancel">취소</string>
+    <string name="notification_permission_revoked_title">권한 취소됨</string>
+    <string name="notification_permission_revoked_msg">수면 측정을 위해 권한이 필요합니다.</string>
 </resources>

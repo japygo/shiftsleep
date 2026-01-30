@@ -343,4 +343,6 @@
     <string name="notification_auto_start_title">Auto-Start Sleep Tracking</string>
     <string name="notification_auto_start_msg">Tracking will begin in %d seconds...</string>
     <string name="notification_auto_start_cancel">Cancel</string>
+    <string name="notification_permission_revoked_title">Permission Revoked</string>
+    <string name="notification_permission_revoked_msg">Permission is required to track sleep.</string>
 </resources>

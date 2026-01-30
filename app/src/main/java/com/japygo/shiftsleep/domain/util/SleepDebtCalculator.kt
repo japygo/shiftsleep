@@ -85,4 +85,73 @@ class SleepDebtCalculator @Inject constructor() {
             accidentRiskMultiplier = 1f + (totalHoursDebt / 5f)
         )
     }
+
+    data class RecoveryPlan(
+        val urgency: UrgencyLevel,
+        val recoveryDays: Int,
+        val recommendation: String,
+        val targetRecoveryHours: Float,
+        val healthWarning: String?
+    )
+
+    enum class UrgencyLevel {
+        LOW, MEDIUM, HIGH, CRITICAL
+    }
+
+    data class SleepDebtHistory(
+        val totalDebt: Int,
+        val dailyDebts: List<Int>,
+        val consecutiveLowScoreDays: Int
+    )
+
+    data class WorkSchedule(
+        val date: java.time.LocalDate,
+        val isOffDay: Boolean
+    )
+
+    fun prescribeRecoveryPlan(
+        debtHistory: SleepDebtHistory,
+        upcomingSchedule: List<WorkSchedule>
+    ): RecoveryPlan {
+        val severity = when {
+            debtHistory.totalDebt >= 600 || debtHistory.consecutiveLowScoreDays >= 5 -> UrgencyLevel.CRITICAL
+            debtHistory.totalDebt >= 360 || debtHistory.consecutiveLowScoreDays >= 3 -> UrgencyLevel.HIGH
+            debtHistory.totalDebt >= 180 -> UrgencyLevel.MEDIUM
+            else -> UrgencyLevel.LOW
+        }
+
+        val nextOffDayIndex = upcomingSchedule.indexOfFirst { it.isOffDay }
+        val daysUntilOff = if (nextOffDayIndex == -1) 7 else nextOffDayIndex
+
+        return when (severity) {
+            UrgencyLevel.CRITICAL -> RecoveryPlan(
+                urgency = UrgencyLevel.CRITICAL,
+                recoveryDays = 3,
+                recommendation = "Immediate recovery required. Aim for 9+ hours sleep.",
+                targetRecoveryHours = 9.0f,
+                healthWarning = "High risk of accidents and cognitive decline."
+            )
+            UrgencyLevel.HIGH -> RecoveryPlan(
+                urgency = UrgencyLevel.HIGH,
+                recoveryDays = 2,
+                recommendation = "Prioritize sleep. Add 1 hour to your normal sleep time.",
+                targetRecoveryHours = 8.5f,
+                healthWarning = "Significant performance drop expected."
+            )
+            UrgencyLevel.MEDIUM -> RecoveryPlan(
+                urgency = UrgencyLevel.MEDIUM,
+                recoveryDays = 1,
+                recommendation = "Try to go to bed 30 minutes earlier.",
+                targetRecoveryHours = 8.0f,
+                healthWarning = null
+            )
+            UrgencyLevel.LOW -> RecoveryPlan(
+                urgency = UrgencyLevel.LOW,
+                recoveryDays = 0,
+                recommendation = "Maintain your current schedule.",
+                targetRecoveryHours = 7.5f,
+                healthWarning = null
+            )
+        }
+    }
 }

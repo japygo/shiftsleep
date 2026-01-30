@@ -204,6 +204,11 @@ class SleepTrackingService : Service() {
         
         acquireWakeLock()
         scheduleWatchdog()
+
+        if (!checkPermissions()) {
+            return
+        }
+
         serviceScope.launch { userPreferencesRepository.setSleepTrackingActive(true) }
         
         accelerometerManager.start()
@@ -371,73 +376,105 @@ class SleepTrackingService : Service() {
         val startTime = sessionStartTime ?: endTime.minusHours(8)
         
         serviceScope.launch {
+            val logList = sleepLogs.toList()
             val durationMinutes = java.time.temporal.ChronoUnit.MINUTES.between(startTime, endTime)
 
-            // Case 1: < 60 mins -> Discard
-            if (durationMinutes < 60) {
-                showDiscardNotification()
-                // Do not save
-                return@launch
+            // Interruption Logic Handling
+            when (val result = handleTrackingInterruption(durationMinutes.toInt())) {
+                is MeasurementResult.Discarded -> {
+                    showDiscardNotification()
+                    return@launch
+                }
+                is MeasurementResult.SavedAsNap -> {
+                    saveSleepSession(startTime, endTime, logList, "NAP", reason, result)
+                }
+                is MeasurementResult.Incomplete -> {
+                     saveSleepSession(startTime, endTime, logList, "NORMAL", reason, result)
+                }
+                is MeasurementResult.Completed -> {
+                    saveSleepSession(startTime, endTime, logList, "NORMAL", reason, result)
+                }
             }
-
-            // Case 2: 60-180 mins -> Nap
-            // Case 3: > 180 mins -> Normal
-            val sleepType = if (durationMinutes < 180) "NAP" else "NORMAL"
-
-            val logsToSave = sleepLogs.toList()
-            
-            // Get user target preference for fallback
-            val prefs = userPreferencesRepository.getUserPreferences().first()
-            val userTargetMinutes = (prefs.targetSleepHours * 60).toInt()
-
-            // Calculate Target Sleep Duration (minutes)
-            val targetMinutes = if (targetWakeUpTime != null && targetWakeUpTime!!.isAfter(startTime)) {
-                java.time.temporal.ChronoUnit.MINUTES.between(startTime, targetWakeUpTime).toInt()
-            } else {
-                userTargetMinutes
-            }
-
-            // Calculate Score
-            // For NAP, we might want different scoring, but currently reusing calculator.
-            val yesterdayDebt = sleepRepository.getYesterdayDebtMinutes() ?: 0
-            val isPreviousDayDebtHigh = yesterdayDebt >= 90
-            
-            val scoreResult = sleepScoreCalculator.calculate(
-                startTime = startTime,
-                endTime = endTime,
-                logs = logsToSave,
-                snoringMinutes = accumulatedSnoringMinutes,
-                noiseEvents = accumulatedNoiseEvents,
-                targetSleepMinutes = targetMinutes,
-                isPreviousDayDebtHigh = isPreviousDayDebtHigh
-            )
-            
-            sleepRepository.saveSession(
-                startTime = startTime, 
-                endTime = endTime, 
-                logs = logsToSave, 
-                snoringMinutes = accumulatedSnoringMinutes, 
-                noiseEvents = accumulatedNoiseEvents,
-                scoreResult = scoreResult,
-                targetSleepMinutes = targetMinutes,
-                sleepType = sleepType,
-                interruptionReason = reason.code
-            )
-            
-            // Save debt history for this session
-            val debtChange = (targetMinutes - durationMinutes).toInt()
-            val sleepDebtMinutes = (yesterdayDebt + debtChange).coerceAtLeast(0)
-            val isLowSleepDay = durationMinutes < 360 // Less than 6h
-            val previousHistory = sleepRepository.getMaxConsecutiveLowSleepDays(java.time.LocalDate.now().minusDays(7))
-            val consecutiveLowDays = if (isLowSleepDay) (previousHistory ?: 0) + 1 else 0
-            
-            sleepRepository.saveDebtHistory(
-                date = java.time.LocalDate.now(),
-                cumulativeDebtMinutes = sleepDebtMinutes,
-                dailyChangeMinutes = debtChange,
-                consecutiveLowSleepDays = consecutiveLowDays
-            )
         }
+    }
+
+    private fun handleTrackingInterruption(durationMinutes: Int): MeasurementResult {
+        return when {
+            durationMinutes < 60 -> MeasurementResult.Discarded
+            durationMinutes < 180 -> MeasurementResult.SavedAsNap
+            else -> MeasurementResult.Incomplete
+        }
+    }
+
+    private suspend fun saveSleepSession(
+        startTime: LocalDateTime,
+        endTime: LocalDateTime,
+        logsToSave: List<com.japygo.shiftsleep.data.local.entity.SleepLogEntity>,
+        sleepType: String,
+        reason: com.japygo.shiftsleep.domain.model.InterruptionReason,
+        resultType: MeasurementResult
+    ) {
+         // Get user target preference for fallback
+         val prefs = userPreferencesRepository.getUserPreferences().first()
+         val userTargetMinutes = (prefs.targetSleepHours * 60).toInt()
+
+         // Calculate Target Sleep Duration (minutes)
+         val targetMinutes = if (targetWakeUpTime != null && targetWakeUpTime!!.isAfter(startTime)) {
+             java.time.temporal.ChronoUnit.MINUTES.between(startTime, targetWakeUpTime).toInt()
+         } else {
+             userTargetMinutes
+         }
+
+         // Calculate Score
+         val yesterdayDebt = sleepRepository.getYesterdayDebtMinutes() ?: 0
+         val isPreviousDayDebtHigh = yesterdayDebt >= 90
+         
+         val scoreResult = sleepScoreCalculator.calculate(
+             startTime = startTime,
+             endTime = endTime,
+             logs = logsToSave,
+             snoringMinutes = accumulatedSnoringMinutes,
+             noiseEvents = accumulatedNoiseEvents,
+             targetSleepMinutes = targetMinutes,
+             isPreviousDayDebtHigh = isPreviousDayDebtHigh
+         )
+         
+         sleepRepository.saveSession(
+             startTime = startTime, 
+             endTime = endTime, 
+             logs = logsToSave, 
+             snoringMinutes = accumulatedSnoringMinutes, 
+             noiseEvents = accumulatedNoiseEvents,
+             scoreResult = scoreResult,
+             targetSleepMinutes = targetMinutes,
+             sleepType = sleepType,
+             interruptionReason = reason.code
+         )
+         
+         // Save debt history for this session
+         val durationMinutes = java.time.temporal.ChronoUnit.MINUTES.between(startTime, endTime).toInt()
+         val debtChange = (targetMinutes - durationMinutes).toInt()
+         val sleepDebtMinutes = (yesterdayDebt + debtChange).coerceAtLeast(0)
+         
+         // Logic for incomplete sleep vs full sleep affecting debt could be refined here
+         // For now, using duration
+         val isLowSleepDay = durationMinutes < 360 // Less than 6h
+         val previousHistory = sleepRepository.getMaxConsecutiveLowSleepDays(java.time.LocalDate.now().minusDays(7))
+         val consecutiveLowDays = if (isLowSleepDay) (previousHistory ?: 0) + 1 else 0
+         
+         sleepRepository.saveDebtHistory(
+             date = java.time.LocalDate.now(),
+             cumulativeDebtMinutes = sleepDebtMinutes,
+             dailyChangeMinutes = debtChange,
+             consecutiveLowSleepDays = consecutiveLowDays
+         )
+    }
+
+    sealed interface MeasurementResult {
+        object Discarded : MeasurementResult
+        object SavedAsNap : MeasurementResult
+        object Incomplete : MeasurementResult
+        object Completed : MeasurementResult
     }
 
     private fun showDiscardNotification() {
@@ -540,6 +577,34 @@ class SleepTrackingService : Service() {
             }
         }
         return 0f
+    }
+
+    private fun checkPermissions(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val hasActivityRecognition = androidx.core.content.ContextCompat.checkSelfPermission(
+                this, android.Manifest.permission.ACTIVITY_RECOGNITION
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            
+            if (!hasActivityRecognition) {
+                // Assuming PERMISSION_REVOKED is defined in InterruptionReason as per prompt
+                stopTracking(com.japygo.shiftsleep.domain.model.InterruptionReason.PERMISSION_REVOKED)
+                showPermissionRevokedNotification()
+                return false
+            }
+        }
+        return true
+    }
+
+    private fun showPermissionRevokedNotification() {
+        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle(getString(R.string.notification_permission_revoked_title))
+            .setContentText(getString(R.string.notification_permission_revoked_msg))
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .build()
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.notify(1005, notification)
     }
     
     private fun triggerAlarm() {
