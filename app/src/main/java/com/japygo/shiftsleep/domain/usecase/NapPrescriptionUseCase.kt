@@ -30,8 +30,8 @@ class NapPrescriptionUseCase @Inject constructor() {
             // Allow Naps even after 15:00
             
             val (duration, type) = when {
-                hoursUntilWork >= 7 -> 90 to NapType.FULL_CYCLE // Prophylactic Long
-                hoursUntilWork >= 4 -> 45 to NapType.PROPHYLACTIC // Medium
+                hoursUntilWork >= 7 -> 180 to NapType.FULL_CYCLE // Prophylactic Long (3h)
+                hoursUntilWork >= 5 -> 120 to NapType.PROPHYLACTIC // Medium (2h)
                 else -> 20 to NapType.POWER_NAP
             }
             

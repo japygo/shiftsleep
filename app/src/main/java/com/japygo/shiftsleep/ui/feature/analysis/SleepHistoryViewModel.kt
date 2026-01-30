@@ -36,6 +36,16 @@ class SleepHistoryViewModel @Inject constructor(
         initialValue = null
     )
 
+    val shouldRecommendMedicalConsultation: StateFlow<Boolean> = history.map { sessions ->
+        val debt = sleepDebtCalculator.calculate(sessions)
+        debt.severity == com.japygo.shiftsleep.domain.util.SleepDebtCalculator.DebtSeverity.CRITICAL ||
+        debt.severity == com.japygo.shiftsleep.domain.util.SleepDebtCalculator.DebtSeverity.SEVERE
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = false
+    )
+
     val sleepDebtHistory = kotlinx.coroutines.flow.flow {
         // Initial fetch or observe
         val sevenDaysAgo = java.time.LocalDate.now().minusDays(7)

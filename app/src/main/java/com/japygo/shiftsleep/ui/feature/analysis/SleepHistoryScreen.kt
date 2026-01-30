@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -84,6 +85,13 @@ fun SleepHistoryScreen(
                     WeekStatsChart(data = weeklyStats)
                     
                     val sleepDebtHistory by viewModel.sleepDebtHistory.collectAsState()
+                    val showMedicalConsultation by viewModel.shouldRecommendMedicalConsultation.collectAsState()
+
+                    if (showMedicalConsultation) {
+                        MedicalConsultationCard()
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
+
                     DebtAccumulationChart(history = sleepDebtHistory)
 
                     if (weeklyStats.isNotEmpty()) {
@@ -134,6 +142,37 @@ fun HistoryListTab(
             items(history.sortedByDescending { it.startTime }) { session ->
                 HistoryItem(session, onClick = { onNavigateToDetail(session.id) })
             }
+        }
+    }
+}
+
+@Composable
+fun MedicalConsultationCard() {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Default.Warning,
+                    contentDescription = null,
+                    modifier = Modifier.padding(end = 8.dp)
+                )
+                Text(
+                    text = stringResource(R.string.swsd_title_high),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.swsd_msg_high),
+                style = MaterialTheme.typography.bodyMedium
+            )
         }
     }
 }
