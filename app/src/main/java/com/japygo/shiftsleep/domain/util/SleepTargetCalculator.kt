@@ -202,7 +202,7 @@ class SleepTargetCalculator @Inject constructor(
         if (prevShift == ShiftCategory.NIGHT && nextShift == ShiftCategory.DAY) {
             // Day 1 Transition: One off day in between
             val recoveryStart = LocalDateTime.of(date, LocalTime.of(8, 30))
-            val recoveryEnd = recoveryStart.plusHours(6).plusMinutes(30)
+            val recoveryEnd = recoveryStart.plusHours(9)
             val transitionStart = LocalDateTime.of(date, LocalTime.of(21, 0))
             val transitionEnd = LocalDateTime.of(date.plusDays(1), LocalTime.of(7, 30))
             

@@ -68,7 +68,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     }
                     ACTION_AUTO_START_TRIGGER -> {
                         val serviceIntent = Intent(context, com.japygo.shiftsleep.service.SleepTrackingService::class.java).apply {
-                            action = com.japygo.shiftsleep.service.SleepTrackingService.ACTION_PREPARE_AUTO_START
+                            action = com.japygo.shiftsleep.service.SleepTrackingService.ACTION_AUTO_START_COUNTDOWN
                         }
                         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                             context.startForegroundService(serviceIntent)

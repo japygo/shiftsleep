@@ -89,7 +89,8 @@ class SleepTrackingService : Service() {
         const val NOTIFICATION_ID = 1001
         const val ACTION_START = "ACTION_START"
         const val ACTION_STOP = "ACTION_STOP"
-        const val ACTION_PREPARE_AUTO_START = "ACTION_PREPARE_AUTO_START"
+        const val ACTION_PREPARE_AUTO_START = "ACTION_PREPARE_AUTO_START" // Legacy or kept for reference
+        const val ACTION_AUTO_START_COUNTDOWN = "ACTION_AUTO_START_COUNTDOWN"
         const val ACTION_CANCEL_AUTO_START = "ACTION_CANCEL_AUTO_START"
         
         const val EXTRA_TARGET_TIME = "EXTRA_TARGET_TIME" // ISO String
@@ -125,18 +126,22 @@ class SleepTrackingService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_PREPARE_AUTO_START -> {
+            ACTION_AUTO_START_COUNTDOWN -> {
                 prepareAutoStart(intent)
             }
             ACTION_CANCEL_AUTO_START -> {
                 autoStartJob?.cancel()
+                val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                notificationManager.cancel(NOTIFICATION_ID)
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
             }
             ACTION_START -> {
+                autoStartJob?.cancel() // Ensure auto-start is cancelled if manual start comes in or auto-start completes
                 startTracking(intent)
             }
             ACTION_STOP -> {
+                autoStartJob?.cancel()
                 val code = intent?.getStringExtra(EXTRA_INTERRUPTION_CODE)
                 val reason = com.japygo.shiftsleep.domain.model.InterruptionReason.fromCode(code)
                 stopTracking(reason)
@@ -146,21 +151,46 @@ class SleepTrackingService : Service() {
     }
     
     private fun prepareAutoStart(intent: Intent) {
-        // Show "Starting soon" notification
-        serviceScope.launch {
-            val prefs = userPreferencesRepository.getUserPreferences().firstOrNull()
-            autoStartDelaySeconds = prefs?.autoStartDelaySeconds ?: 10
-            startForegroundService(isPreStart = true)
+        val cancelIntent = Intent(this, SleepTrackingService::class.java).apply {
+            action = ACTION_CANCEL_AUTO_START
         }
-        
+        val cancelPendingIntent = PendingIntent.getService(this, 0, cancelIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+        startXCountdown(intent, cancelPendingIntent)
+    }
+
+    private fun startXCountdown(originalIntent: Intent, cancelPendingIntent: PendingIntent) {
         autoStartJob = serviceScope.launch {
-            val prefs = userPreferencesRepository.getUserPreferences().firstOrNull()
-            val delaySeconds = prefs?.autoStartDelaySeconds ?: 10
-            kotlinx.coroutines.delay(delaySeconds * 1000L) // Configurable countdown
-            // Transition to start
-             startTracking(intent) 
+            for (i in 10 downTo 1) {
+                showCountdownNotification(i, cancelPendingIntent)
+                kotlinx.coroutines.delay(1000)
+            }
+            // Start actual tracking logic
+            // We need to construct the intent for startTracking based on preferences implicitly or originalIntent
+            // Assuming auto-start uses defaults.
+            val startIntent = Intent(this@SleepTrackingService, SleepTrackingService::class.java).apply {
+                action = ACTION_START
+                // Add any extras from originalIntent if passed from Alarm
+            }
+            startTracking(startIntent)
         }
     }
+
+    private fun showCountdownNotification(secondsLeft: Int, cancelPendingIntent: PendingIntent) {
+        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle(getString(R.string.notification_auto_start_title))
+            .setContentText(getString(R.string.notification_auto_start_msg, secondsLeft))
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.notification_auto_start_cancel), cancelPendingIntent)
+            .setOngoing(true)
+            .build()
+        
+        startForeground(NOTIFICATION_ID, notification)
+    }
+
+
     
     // Extracted logic from ACTION_START handling to method
     private fun startTracking(intent: Intent?) {
