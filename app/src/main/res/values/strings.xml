@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">ShiftSleep</string>
+    <string name="app_name">시프트슬립</string>
     <string name="schedule_screen_title">근무 스케줄</string>
     <string name="select_work_type_title">근무 유형 선택</string>
     <string name="work_type_day">주간</string>
@@ -111,7 +111,7 @@
     <!-- SWSD Warnings -->
     <string name="swsd_title_high">⚠️ SWSD 위험 (High Risk)</string>
     <string name="swsd_msg_high">지속적으로 수면 질이 낮습니다. 만성 피로/불면증 상담 권장 (Chronic fatigue/insomnia risk).</string>
-    
+
     <string name="swsd_title_medium">주의: 수면 효율 저하</string>
     <string name="swsd_msg_medium">최근 수면 점수가 낮습니다. 근무 스케줄 조정이나 수면 환경 개선이 필요합니다.</string>
 
@@ -135,16 +135,16 @@
     <!-- Sleep Advice Messages -->
     <string name="sleep_advice_perfect">완벽한 수면! 오늘 컨디션 최상입니다 💯</string>
     <string name="sleep_advice_action_maintain">이 리듬을 유지하세요.</string>
-    
+
     <string name="sleep_advice_deep_shortage">깊은 잠이 부족했어요</string>
     <string name="sleep_advice_snoring">코골이가 감지되었어요</string>
     <string name="sleep_advice_combined_issues">적당한 수면이지만 %1$s.\n출근 전 15분 햇빛을 쬐면 더 또렷해집니다 ☀️</string>
     <string name="sleep_advice_good">좋은 수면이었습니다! 👍</string>
     <string name="sleep_advice_action_detail">상세 분석을 확인하세요.</string>
-    
+
     <string name="sleep_advice_normal">수면 점수가 보통입니다. 재처방을 확인하세요 💤</string>
     <string name="sleep_advice_action_reschedule">재처방 옵션을 확인하세요.</string>
-    
+
     <string name="sleep_advice_bad">수면 부채가 심각합니다 🚨\n지금 바로 재처방을 확인하세요.</string>
     <string name="sleep_advice_action_nap">오후 2시쯤 20분 낮잠을 고려하세요.</string>
 
@@ -174,7 +174,7 @@
     <string name="settings_nap_15">마이크로 낮잠 (15분)</string>
     <string name="settings_nap_30">파워 낮잠 (30분)</string>
     <string name="settings_nap_90">풀 사이클 낮잠 (90분)</string>
-    
+
     <!-- Onboarding Recommendation -->
     <string name="onboarding_recommendation_title">첫 수면 추천</string>
     <string name="onboarding_recommendation_for_work">%s 근무를 위해</string>
@@ -215,7 +215,7 @@
     <string name="snackbar_work_type_deleted">근무 유형이 삭제되었습니다.</string>
     <string name="snackbar_work_type_added">새 근무 유형이 추가되었습니다.</string>
     <string name="snackbar_schedule_saved">일정이 저장되었습니다.</string>
-    
+
     <!-- Analysis Grades -->
     <string name="analysis_grade_highest">최고</string>
     <string name="analysis_grade_excellent">우수</string>
@@ -225,7 +225,7 @@
     <string name="analysis_empty_msg">수면 데이터가 없습니다.</string>
     <string name="analysis_accuracy_disclaimer">본 수면 분석 결과는 가속도계 데이터 기반의 추정치이며, 의료기기의 정밀도와는 차이가 있을 수 있습니다.</string>
     <string name="analysis_btn_back">뒤로 가기</string>
-    
+
     <!-- Notifications -->
     <string name="notification_caffeine_title">카페인 섭취 중단</string>
     <string name="notification_caffeine_msg">숙면을 위해 지금부터 카페인 섭취를 피해주세요.</string>
@@ -236,7 +236,7 @@
     <string name="nap_advice_prophylactic_short">시간이 부족할 땐 20분의 파워냅으로 각성도를 유지하세요.</string>
     <string name="nap_advice_not_recommended">지금은 낮잠을 피하는 것이 좋습니다. 대신 밝은 조명이나 가벼운 산책으로 잠을 깨워보세요.</string>
     <string name="nap_advice_caffeine_alternative">낮잠 대신 전략적인 카페인 섭취가 도움될 수 있습니다.</string>
-    
+
     <!-- Errors -->
     <string name="error_failed_add_work_type">근무 유형 추가에 실패했습니다.</string>
     <string name="dialog_interruption_title">측정 중단 확인</string>
@@ -325,7 +325,7 @@
     <string name="impairment_risk_multiplier">사고 위험도</string>
     <string name="debt_info_title">수면 부채 및 성능 저하</string>
     <string name="debt_info_description">수면 부족이 누적되면 뇌는 술에 취한 것과 비슷한 상태가 됩니다.</string>
-    
+
     <string name="deep_sleep_edu_title">깊은 잠에 대한 진실</string>
     <string name="deep_sleep_edu_content">깊은 잠은 신체 회복과 면역력에 필수적입니다. 과다하게 감지되는 것은 종종 수면 부채를 회복하는 좋은 신호일 수 있습니다.</string>
     <string name="accuracy_title">분석 정확도 안내</string>
